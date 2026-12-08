@@ -333,6 +333,9 @@
   <p class="tone-off-note" id="langDiffNote">The two sides must be <b>different languages</b> — the other side was swapped so the conversation still works.</p>
   <p class="partner-note" id="partnerLangNote">Both people get a language: <b>“You speak”</b> is the person talking first (left button), <b>“Partner speaks”</b> is the other person (right button). Each button records in its own language and translates into the other side’s language. The main screen stays simple — just the two chosen languages. <b>Tagalog:</b> translation, voice recognition, and spoken voice work on most phones. <b>Bisaya (Cebuano):</b> translation works, but many phones have <b>no Bisaya voice</b> for speaking aloud and Bisaya voice recognition is weak — typing always works. If no matching voice exists, the app uses your phone’s default voice instead of failing. Japanese, Tagalog and Bisaya get <b>light clean only</b> — fillers and repeats are removed, but meaning words like <i>po</i>, <i>kasi</i>, <i>naman</i> are never removed.</p>
 
+  <p class="label">Built-in glossary — Japan paperwork terms, protected in every language</p>
+  <p class="partner-note">City hall and paperwork words are <b>protected in every language</b>. Say or type the romaji — <b>juminhyo, koyo hoken, zairyu card, shiyakusho</b> — inside English, Tagalog or Bisaya, and Smart Clean will never change or drop it, spelling variants and common mis-hearings (<i>jiminhyo, koyuhaken, koyohoken, koyo hokken</i>) are recognised too, and the Japanese translation always uses the exact official term (<b>住民票・雇用保険・在留カード・市役所</b>). Between English, Tagalog and Bisaya the romaji stays as-is — that is the word people in Japan actually use. When Japanese is translated out, you get the romaji plus a short meaning, like <i>juminhyo (residence certificate)</i>. Covered terms: juminhyo, koyo hoken, kenko hoken, kokumin kenko hoken, shakai hoken, kenko hokensho, nenkin, kokumin nenkin, kosei nenkin, shiyakusho, kuyakusho, yakusho, zairyu card, my number, gensen choshuhyo, kakutei shinkoku, nenmatsu chosei, juminzei, shotokuzei, inkan / hanko, tsucho, unten menkyosho, nyukan, hoken, kyuyo meisai.</p>
+
   <p class="label">Voices — how each person sounds when a translation is spoken aloud</p>
   <div class="voice-rows">
     <div class="voice-row">
@@ -657,6 +660,99 @@
   function cleanTagalog(raw){ return cleanFilipino(raw, 'ano'); }
   function cleanCebuano(raw){ return cleanFilipino(raw, 'kuan'); }
 
+  // ---------- BUILT-IN GLOSSARY — JAPAN PAPERWORK / CITY HALL TERMS ----------
+  // Filipinos and other residents in Japan say these Japanese terms in
+  // ROMAJI inside English, Tagalog and Bisaya sentences ("I need a juminhyo",
+  // "kuhaon nako ang koyohoken"). Without protection, cleanup treats them as
+  // unknown words and the translation service renders them literally or in
+  // katakana instead of the one official term. So every glossary term is
+  // swapped for a placeholder token (ZXG0ZX, ZXG1ZX, …) on the RAW text —
+  // BEFORE cleanup, in EVERY source language — and restored after
+  // translation:
+  //   • into Japanese  -> the official term exactly (住民票, 雇用保険…)
+  //   • out of Japanese -> romaji + a short gloss in the reader's language
+  //     ("juminhyo (residence certificate)" / "(sertipiko ng tirahan)" /
+  //     "(sertipiko sa pinuy-anan)")
+  //   • between English / Tagalog / Bisaya -> the romaji stays as-is: that
+  //     is the word people in Japan actually use.
+  // Each entry: r = canonical romaji, ja = official Japanese, en/tl/ceb =
+  // short glosses, v = spelling variants (ou/o, uu/u, spacing — the matched
+  // spelling is kept when rendering back into a romaji language),
+  // x = conservative mis-hearing rescues (rendered back in the corrected
+  // canonical spelling). Matching is longest-first, so 国民健康保険 wins
+  // over 健康保険, and "kokumin kenko hoken" wins over "hoken".
+  var GLOSSARY = [
+    { r:'juminhyo', ja:'住民票', en:'residence certificate', tl:'sertipiko ng tirahan', ceb:'sertipiko sa pinuy-anan', v:['juminhyo','juminhyou','juuminhyo','jumin hyo','jumin-hyo'], x:['jiminhyo','juminhio','jumin yo'] },
+    { r:'koyo hoken', ja:'雇用保険', en:'employment insurance', tl:'insurance sa trabaho', ceb:'insurance sa trabaho', v:['koyo hoken','koyou hoken','koyohoken','koyo-hoken','koyuhaken','koyohoken'], x:['koyo hokken','koyo haken','koyu haken'] },
+    { r:'kenko hoken', ja:'健康保険', en:'health insurance', tl:'insurance sa kalusugan', ceb:'insurance sa panglawas', v:['kenko hoken','kenkou hoken','kenkohoken','kenko-hoken'], x:['kenko hokken'] },
+    { r:'kokumin kenko hoken', ja:'国民健康保険', en:'national health insurance', tl:'pambansang insurance sa kalusugan', ceb:'nasudnong insurance sa panglawas', v:['kokumin kenko hoken','kokumin kenkou hoken','kokuminkenkohoken'], x:['kokumin kenko hokken'] },
+    { r:'shakai hoken', ja:'社会保険', en:'social insurance', tl:'segurong panlipunan', ceb:'insurance sa katilingban', v:['shakai hoken','shakaihoken','shakai-hoken'], x:['shakai hokken'] },
+    { r:'kenko hokensho', ja:'健康保険証', en:'health insurance card', tl:'kard ng insurance sa kalusugan', ceb:'kard sa insurance sa panglawas', v:['kenko hokensho','kenkou hokenshou','kenko hokenshou','kenkohokensho','kenko hoken sho'], x:['kenko hokensyo'] },
+    { r:'nenkin', ja:'年金', en:'pension', tl:'pensyon', ceb:'pensyon', v:['nenkin'], x:['nen kin'] },
+    { r:'kokumin nenkin', ja:'国民年金', en:'national pension', tl:'pambansang pensyon', ceb:'nasudnong pensyon', v:['kokumin nenkin','kokuminenkin'], x:[] },
+    { r:'kosei nenkin', ja:'厚生年金', en:"employees' pension", tl:'pensyon ng empleyado', ceb:'pensyon sa empleyado', v:['kosei nenkin','kousei nenkin','koseinenkin'], x:[] },
+    { r:'shiyakusho', ja:'市役所', en:'city hall', tl:'munisipyo', ceb:'munisipyo', v:['shiyakusho','shiyakusyo'], x:['siyakusho'] },
+    { r:'kuyakusho', ja:'区役所', en:'ward office', tl:'opisina ng ward', ceb:'opisina sa ward', v:['kuyakusho','kuyakusyo'], x:[] },
+    { r:'yakusho', ja:'役所', en:'government office', tl:'opisina ng gobyerno', ceb:'opisina sa gobyerno', v:['yakusho','yakusyo'], x:[] },
+    { r:'zairyu card', ja:'在留カード', en:'residence card', tl:'kard ng paninirahan', ceb:'kard sa pagpuyo', v:['zairyu card','zairyuu card','zairyu kaado','zairyu kado','zairyucard'], x:['zairyu kad'] },
+    { r:'my number', ja:'マイナンバー', en:'personal ID number', tl:'personal na ID number', ceb:'personal nga ID number', v:['my number','mai namba','mainanba','mai nanba'], x:['my namba','mai number'] },
+    { r:'gensen choshuhyo', ja:'源泉徴収票', en:'withholding tax slip', tl:'slip ng withholding tax', ceb:'slip sa withholding tax', v:['gensen choshuhyo','gensen choushuuhyou','gensen choshuuhyo','gensen choshu hyo','gensenchoshuhyo'], x:['gensen chosuhyo'] },
+    { r:'kakutei shinkoku', ja:'確定申告', en:'final tax return', tl:'pinal na tax return', ceb:'katapusang tax return', v:['kakutei shinkoku','kakuteishinkoku'], x:['kakutei sinkoku'] },
+    { r:'nenmatsu chosei', ja:'年末調整', en:'year-end tax adjustment', tl:'year-end adjustment ng buwis', ceb:'year-end adjustment sa buhis', v:['nenmatsu chosei','nenmatsu chousei','nenmatsuchosei'], x:[] },
+    { r:'juminzei', ja:'住民税', en:'residence tax', tl:'buwis ng residente', ceb:'buhis sa residente', v:['juminzei','jumin zei'], x:['jumin zay','juminzay'] },
+    { r:'shotokuzei', ja:'所得税', en:'income tax', tl:'buwis sa kita', ceb:'buhis sa kita', v:['shotokuzei','shotoku zei','shoutokuzei'], x:['shotoku zay'] },
+    { r:'inkan', ja:'印鑑', en:'personal seal', tl:'personal na selyo', ceb:'personal nga selyo', v:['inkan','hanko'], x:['hangko'] },
+    { r:'tsucho', ja:'通帳', en:'bankbook', tl:'libreta ng bangko', ceb:'libreta sa bangko', v:['tsucho','tsuchou','tsuuchou','tsuucho'], x:['tsutcho'] },
+    { r:'unten menkyosho', ja:'運転免許証', en:"driver's license", tl:'lisensya sa pagmamaneho', ceb:'lisensya sa pagmaneho', v:['unten menkyosho','unten menkyosyou','unten menkyo','menkyosho','menkyosyou','menkyo'], x:['menkyosyo','unten menkyosyo'] },
+    { r:'nyukan', ja:'入管', en:'immigration office', tl:'opisina ng immigration', ceb:'opisina sa immigration', v:['nyukan','nyuukan'], x:[] },
+    { r:'hoken', ja:'保険', en:'insurance', tl:'insurance', ceb:'insurance', v:['hoken'], x:['hokken'] },
+    { r:'kyuyo meisai', ja:'給与明細', en:'payslip', tl:'detalye ng sahod', ceb:'detalye sa sweldo', v:['kyuyo meisai','kyuuyo meisai','kyuyomeisai'], x:['kyuyo mesai'] }
+  ];
+  var GLOSS_FORMS = [];
+  GLOSSARY.forEach(function(e, ei){
+    e.v.forEach(function(f){ GLOSS_FORMS.push({ form:f, entry:ei, kind:'romaji' }); });
+    e.x.forEach(function(f){ GLOSS_FORMS.push({ form:f, entry:ei, kind:'rescue' }); });
+    GLOSS_FORMS.push({ form:e.ja, entry:ei, kind:'ja' });
+  });
+  GLOSS_FORMS.sort(function(a,b){ return b.form.length - a.form.length; });
+  function glossEscape(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  // Swap every glossary term in the raw text for a placeholder token.
+  // Returns { text, hits } — hits[i] describes the term behind token ZXGiZX.
+  function glossaryProtect(text){
+    var hits = []; var out = text;
+    GLOSS_FORMS.forEach(function(gf){
+      var re = gf.kind==='ja'
+        ? new RegExp(glossEscape(gf.form), 'g')
+        : new RegExp('\\b' + glossEscape(gf.form) + '\\b', 'gi');
+      out = out.replace(re, function(m){
+        var idx = hits.length;
+        hits.push({ entry: gf.entry, kind: gf.kind, surface: m });
+        return 'ZXG' + idx + 'ZX';
+      });
+    });
+    return { text: out, hits: hits };
+  }
+  function glossaryRender(hit, target){
+    var e = GLOSSARY[hit.entry];
+    if(target==='ja') return e.ja;
+    if(target==='source'){
+      // Preview / "cleaned original" display: show what the user actually
+      // said — except a rescued mis-hearing, shown in its corrected spelling.
+      return hit.kind==='rescue' ? e.r : hit.surface;
+    }
+    if(hit.kind==='ja') return e.r + ' (' + (e[target] || e.en) + ')';
+    // Romaji spoken inside English / Tagalog / Bisaya stays romaji — that is
+    // the word people in Japan actually use; a rescue shows corrected.
+    return hit.kind==='rescue' ? e.r : hit.surface;
+  }
+  function glossaryRestore(text, target, hits){
+    if(!hits || !hits.length) return text;
+    return text.replace(/ZXG\s*(\d+)\s*ZX/gi, function(m, n){
+      var hit = hits[parseInt(n, 10)];
+      return hit ? glossaryRender(hit, target) : m;
+    });
+  }
+
   function doClean(raw, lang){
     if(!state.clean) return { text: raw.trim(), removed:0, before: raw.trim().length, after: raw.trim().length, off:true };
     if(lang==='ja') return cleanJapanese(raw);
@@ -668,11 +764,16 @@
   function updatePreview(){
     var raw = inputBox.value;
     if(!raw.trim() || !state.clean){ cleanPreview.classList.remove('show'); return; }
-    var c = doClean(raw, speakerLangCode(state.speaker));
-    if(c.text.toLowerCase() === raw.trim().toLowerCase() && c.removed===0){ cleanPreview.classList.remove('show'); return; }
-    cleanPreviewText.textContent = c.text;
-    var saved = Math.max(0, c.before - c.after);
-    cleanStats.textContent = '✂️ Cleaned: ' + c.before + ' → ' + c.after + ' characters' + (saved? ' ('+saved+' removed)' : '') + (c.removed? ' • '+c.removed+' filler/repeat'+(c.removed>1?'s':'')+' removed' : '');
+    // Glossary terms are protected BEFORE cleaning, then shown back in the
+    // words the user actually used (a rescued mis-hearing shows corrected).
+    var prot = glossaryProtect(raw);
+    var c = doClean(prot.text, speakerLangCode(state.speaker));
+    var display = glossaryRestore(c.text, 'source', prot.hits);
+    if(display.toLowerCase() === raw.trim().toLowerCase() && c.removed===0){ cleanPreview.classList.remove('show'); return; }
+    cleanPreviewText.textContent = display;
+    var before = raw.trim().length, after = display.length;
+    var saved = Math.max(0, before - after);
+    cleanStats.textContent = '✂️ Cleaned: ' + before + ' → ' + after + ' characters' + (saved? ' ('+saved+' removed)' : '') + (c.removed? ' • '+c.removed+' filler/repeat'+(c.removed>1?'s':'')+' removed' : '') + (prot.hits.length? ' • 📖 '+prot.hits.length+' glossary term'+(prot.hits.length>1?'s':'')+' protected' : '');
     cleanPreview.classList.add('show');
   }
   var previewTimer=null;
@@ -1371,6 +1472,12 @@
       div.appendChild(tb);
     }
 
+    if(!opts.isError && opts.glossaryHits){
+      var gb = document.createElement('span'); gb.className='badge';
+      gb.textContent = '📖 Glossary protected — official paperwork term';
+      div.appendChild(gb);
+    }
+
     if(wasCleaned){
       // Badge follows the SOURCE LANGUAGE, not the side: English = full
       // clean; Japanese / Tagalog / Bisaya = light clean only.
@@ -1410,16 +1517,26 @@
     stopListening();
     var speaker = state.speaker; setLastUsed(speaker); // translating from this side marks it last-used
     var from = speakerLangCode(speaker), to = otherLangCode(speaker);
-    var cleanedObj = doClean(raw, from); var cleaned = cleanedObj.text;
+    // Glossary FIRST, on the raw words, in every source language: terms
+    // become placeholder tokens so neither cleanup nor the translation
+    // service can alter, drop or mangle them.
+    var prot = glossaryProtect(raw);
+    var cleanedObj = doClean(prot.text, from);
+    var cleanedProtected = cleanedObj.text;
+    var cleaned = glossaryRestore(cleanedProtected, 'source', prot.hits);
     state.busy = true; translateBtn.disabled = true; translateBtn.textContent = state.cleanMode ? '⏳ Translating…' : '⏳ Cleaning & translating…'; statusText.textContent='Translating the cleaned meaning…'; statusEl.classList.remove('status-error'); if(typeof updateLangPills === 'function') updateLangPills();
     try{
       var translation;
-      try{ translation = await translateText(cleaned, from, to); }
+      try{ translation = await translateText(cleanedProtected, from, to); }
       catch(e){ translation = ((from==='en'&&to==='ja')||(from==='ja'&&to==='en')) ? (OFFLINE[cleaned] || null) : null; if(!translation) throw e; }
       if(!translation || !translation.trim()) throw new Error('empty');
-      var finalText = translation.trim();
+      // Restore the glossary terms into the finished translation: official
+      // Japanese term when translating INTO Japanese; romaji + short gloss
+      // when a Japanese official term is translated OUT; romaji as-is
+      // between English / Tagalog / Bisaya.
+      var finalText = glossaryRestore(translation.trim(), to, prot.hits);
       if(to==='ja') finalText = applyToneJa(finalText, state.tone); // politeness applies whenever the OUTPUT is Japanese, either direction
-      addMessage(speaker, raw, cleaned, finalText, state.clean && (cleaned!==raw), to==='ja' ? state.tone : null);
+      addMessage(speaker, raw, cleaned, finalText, state.clean && (cleaned!==raw), to==='ja' ? state.tone : null, { glossaryHits: prot.hits.length });
       inputBox.value=''; cleanPreview.classList.remove('show'); statusText.textContent = readyText(); toast('✓ Translated — tap 🔊 to hear it again');
     }catch(e){
       // Failure path: render a visually distinct ERROR card. The error string is never
