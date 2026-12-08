@@ -1,0 +1,1561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Japanese–English Conversation Translator</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#ffffff; --card2:#f8f9fb; --text:#111827; --muted:#6b7280; --line:#e5e7eb;
+    --en:#1d4ed8; --en-bg:#eff6ff; --ja:#be123c; --ja-bg:#fff1f2; --accent:#059669; --accent-bg:#ecfdf5;
+    --primary:#111827; --shadow:0 8px 30px rgba(0,0,0,.08); --radius:20px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0b1220; --card:#131c2e; --card2:#0f172a; --text:#f1f5f9; --muted:#94a3b8; --line:#1e293b; --en-bg:#172554; --ja-bg:#4c0519; --accent-bg:#052e22; --primary:#f8fafc; --shadow:0 8px 30px rgba(0,0,0,.4); }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+  button,[role="button"],select,input,textarea{font:inherit}
+  button{min-height:44px;cursor:pointer}
+  .wrap{max-width:760px;margin:0 auto;padding:14px 14px 0;width:100%;height:100dvh;max-height:100dvh;display:flex;flex-direction:column;position:relative}
+  /* Top bar */
+  .topbar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px;flex-shrink:0;position:relative;z-index:60;background:var(--bg)}
+  @media (max-height:720px){
+    #micNote{display:none}
+    textarea{min-height:60px}
+    .composer-head{margin-bottom:4px}
+  }
+  .live-badge{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+  .dot{width:9px;height:9px;border-radius:99px;background:#22c55e;box-shadow:0 0 0 5px rgba(34,197,94,.15)}
+  .top-actions{display:flex;gap:8px}
+  .pill-btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:8px 12px;font-weight:700;font-size:13px;min-height:40px}
+  /* Clean banner */
+  .clean-banner{background:linear-gradient(135deg,#059669,#0ea5a4);color:white;border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;box-shadow:var(--shadow)}
+  .clean-banner h2{margin:0;font-size:16px;line-height:1.2}
+  .clean-banner p{margin:4px 0 0;font-size:13.5px;line-height:1.45;opacity:.95}
+  .switch{margin-left:auto;flex-shrink:0;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:4px;display:flex;gap:4px}
+  .switch button{border:0;border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;min-height:36px;background:transparent;color:white}
+  .switch button.active{background:white;color:#047857}
+  /* How it works */
+  .steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
+  .step b{display:block;font-size:22px;margin-bottom:2px}
+  .step span{font-size:12.5px;font-weight:700;line-height:1.3;display:block}
+  .step small{font-size:11.5px;color:var(--muted);line-height:1.3;display:block;margin-top:2px}
+  @media(max-width:520px){.steps{grid-template-columns:1fr 1fr 1fr}.step span{font-size:11.5px}}
+  /* Speaker picker */
+  .label{font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+  .speakers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .speaker{border:2px solid var(--line);background:var(--card);border-radius:18px;padding:14px;text-align:left;display:flex;gap:10px;align-items:center;min-height:72px}
+  .speaker .flag{font-size:30px;line-height:1}
+  .speaker strong{display:block;font-size:16px;line-height:1.1}
+  .speaker small{color:var(--muted);font-weight:600;font-size:12.5px}
+  .speaker.active-en{border-color:var(--en);background:var(--en-bg);box-shadow:0 0 0 3px rgba(29,78,216,.15)}
+  .speaker.active-ja{border-color:var(--ja);background:var(--ja-bg);box-shadow:0 0 0 3px rgba(190,18,60,.14)}
+  /* Composer */
+  .composer{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 14px 0;margin-top:10px;box-shadow:var(--shadow)}
+  /* Pinned talk controls — always visible at the bottom, never scrolled away */
+  /* Bottom padding stays small and fixed: the card ends shortly below the
+     button row. The safe-area / host bottom inset is already applied by the
+     .credit line below the card, so repeating it here only ate space inside
+     the card and shrank the conversation feed above. */
+  .pinned-controls{flex-shrink:0;border-top:1px solid var(--line);background:var(--card);padding-top:4px;padding-bottom:10px;border-radius:0 0 var(--radius) var(--radius)}
+  .feed-wrap{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  .latest-btn{position:absolute;right:10px;bottom:10px;z-index:20;border:0;border-radius:999px;background:var(--primary);color:var(--bg);font-weight:800;font-size:13.5px;padding:10px 14px;min-height:44px;box-shadow:0 8px 24px rgba(0,0,0,.28);cursor:pointer}
+  .latest-btn[hidden]{display:none}
+  .composer-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+  .composer-head strong{font-size:15px}
+  .status{font-size:12.5px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .status.listening{color:#dc2626}
+  .pulse{width:8px;height:8px;border-radius:99px;background:currentColor}
+  .listening .pulse{animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.4)}}
+  textarea{width:100%;border:1.5px solid var(--line);background:var(--card2);color:var(--text);border-radius:14px;padding:12px;font-size:17px;line-height:1.5;resize:vertical;min-height:84px;outline:none;margin-top:12px}
+  textarea:focus{border-color:#0ea5a4}
+  textarea::placeholder{color:var(--muted)}
+  .hint{font-size:12.5px;color:var(--muted);line-height:1.4;margin:8px 2px 0}
+  .hint b{color:var(--text)}
+  .composer-actions{display:grid;grid-template-columns:64px 1fr auto;gap:8px;margin-top:12px;align-items:center}
+  .mic-btn{border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-size:26px;display:flex;align-items:center;justify-content:center;width:64px;height:64px;min-height:64px}
+  .mic-btn.recording{background:#dc2626;color:white;border-color:#dc2626;animation:pulse 1.2s infinite}
+  .translate-btn{border:0;border-radius:14px;background:#059669;color:white;font-weight:900;font-size:16px;padding:0 18px;min-height:54px;box-shadow:0 6px 16px rgba(5,150,105,.3)}
+  .translate-btn:disabled{opacity:.45;box-shadow:none}
+  .clear-btn{border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--muted);font-weight:700;padding:0 14px;min-height:54px}
+  .clean-preview{display:none;margin-top:12px;border:1px dashed #34d399;background:var(--accent-bg);border-radius:12px;padding:10px 12px}
+  .clean-preview.show{display:block}
+  .clean-preview small{font-weight:800;letter-spacing:.05em;text-transform:uppercase;font-size:11px;color:#059669}
+  .clean-preview p{margin:4px 0 0;font-size:15px;line-height:1.45}
+  .clean-preview .stats{font-size:12px;color:var(--muted);margin-top:6px;font-weight:600}
+  /* Conversation — the ONLY scrolling area */
+  .feed{display:flex;flex-direction:column;gap:12px;margin-top:6px;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px 2px 14px;scroll-padding-bottom:14px}
+  .empty{background:var(--card);border:1.5px dashed var(--line);border-radius:18px;padding:20px;text-align:center;color:var(--muted)}
+  .empty strong{color:var(--text);display:block;font-size:16px;margin-bottom:4px}
+  .empty p{margin:0;font-size:14px;line-height:1.5}
+  .msg{border-radius:18px;padding:14px;border:1px solid var(--line);background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.04)}
+  .msg.en{border-left:5px solid var(--en)}
+  .msg.ja{border-left:5px solid var(--ja)}
+  .msg.error{border:1.5px solid #dc2626;background:#fef2f2;box-shadow:none}
+  @media (prefers-color-scheme: dark){.msg.error{background:#450a0a;border-color:#ef4444}}
+  .msg.error .translation{font-size:16px;font-weight:700;color:#b91c1c}
+  @media (prefers-color-scheme: dark){.msg.error .translation{color:#fca5a5}}
+  .status-error{color:#dc2626 !important;font-weight:800}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .msg-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+  .who{font-size:12px;font-weight:900;letter-spacing:.05em;text-transform:uppercase}
+  .who.en{color:var(--en)} .who.ja{color:var(--ja)}
+  .msg-actions{display:flex;gap:6px}
+  .icon-btn{width:40px;height:40px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:17px;padding:0}
+  .translation{font-size:21px;line-height:1.4;font-weight:800;letter-spacing:-.01em;word-break:break-word}
+  .cleaned{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+  .cleaned label,.raw label{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:3px}
+  .cleaned p{margin:0;font-size:14.5px;line-height:1.5;color:var(--text)}
+  .raw{margin-top:8px}
+  .raw p{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted);word-break:break-word}
+  .badge{display:inline-flex;align-items:center;gap:4px;background:var(--accent-bg);color:#059669;border:1px solid #a7f3d0;font-size:11px;font-weight:800;padding:3px 7px;border-radius:999px;margin-top:8px}
+  @media (prefers-color-scheme: dark){.badge{border-color:#065f46}}
+  /* Quick phrases */
+  .phrases{display:flex;flex-wrap:wrap;gap:8px}
+  .phrase{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 13px;font-weight:700;font-size:13.5px;min-height:40px;text-align:left}
+  .phrase small{display:block;font-weight:600;color:var(--muted);font-size:11.5px}
+  /* Voice picker */
+  .voice-rows{display:grid;gap:10px}
+  .voice-row{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .voice-row .vname{font-weight:800;font-size:14.5px;line-height:1.25}
+  .voice-row .vname small{display:block;font-weight:600;color:var(--muted);font-size:12px}
+  .vswitch{margin-left:auto;display:flex;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:4px}
+  .vswitch button{border:0;border-radius:999px;padding:6px 14px;font-weight:800;font-size:13px;min-height:36px;background:transparent;color:var(--muted)}
+  .vswitch button.active{background:var(--primary);color:var(--bg)}
+  .voice-select{flex:1 1 170px;max-width:100%;border:1.5px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:9px 10px;font-weight:600;font-size:13.5px;min-height:44px}
+  .voice-note{font-size:12.5px;color:var(--muted);line-height:1.45;margin:8px 2px 0}
+  .flip{transform:rotate(180deg)}
+  .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:#111827;color:white;padding:11px 16px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .foot{font-size:12px;color:var(--muted);line-height:1.5;text-align:center;margin-top:18px}
+  /* Peakademy credit — brand line at the very bottom of the main screen.
+     Sits below the composer card as a fixed-height flex sibling, so the
+     composer/feed shrink to make room; never overlays a message. It is a
+     brand credit, not an instruction, so Clean mode does NOT hide it. */
+  .credit{flex-shrink:0;text-align:center;font-size:14.5px;color:var(--muted);padding:8px 4px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .credit a{color:var(--muted);text-decoration:none;font-weight:700}
+  .credit a .credit-brand{font-weight:800;color:var(--text)}
+  .credit a:active,.credit a:hover{text-decoration:underline}
+  /* More from Peakademy — quiet link list inside Settings */
+  .promo-links{display:grid;gap:8px}
+  .promo-link{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-decoration:none;color:var(--text);font-weight:700;font-size:14.5px;line-height:1.35;min-height:48px}
+  .promo-link .promo-arrow{margin-left:auto;color:var(--muted);font-weight:800;flex-shrink:0}
+  .face-row{display:flex;gap:8px;flex-wrap:wrap}
+  /* Simple mode — language pills + one big area */
+  .lang-row{display:flex;gap:10px;align-items:stretch;margin:4px 0 6px;flex-shrink:0}
+  .lang-pill{flex:1;border:2px solid var(--line);background:var(--card);border-radius:18px;padding:12px 8px;font-weight:900;font-size:19px;color:var(--text);line-height:1.15;min-height:64px}
+  .lang-pill small{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-top:3px;letter-spacing:.05em;text-transform:uppercase}
+  .lang-pill.active-en{border-color:var(--en);background:var(--en-bg);box-shadow:0 0 0 3px rgba(29,78,216,.15)}
+  .lang-pill.active-ja{border-color:var(--ja);background:var(--ja-bg);box-shadow:0 0 0 3px rgba(190,18,60,.14)}
+  .lang-pill.recording{border-color:#dc2626;background:#fef2f2;color:#b91c1c;box-shadow:0 0 0 3px rgba(220,38,38,.18);animation:pulse 1.2s infinite}
+  .lang-pill.recording small{color:#dc2626}
+  @media (prefers-color-scheme: dark){.lang-pill.recording{background:#450a0a;color:#fca5a5}.lang-pill.recording small{color:#fca5a5}}
+  .lang-pill{position:relative}
+  .lang-pill.last-used{box-shadow:0 0 0 3px rgba(5,150,105,.35),0 2px 8px rgba(0,0,0,.06)}
+  .lang-pill.last-used::after{content:"";position:absolute;top:8px;right:10px;width:9px;height:9px;border-radius:999px;background:#059669;box-shadow:0 0 0 3px rgba(5,150,105,.18)}
+  .lang-pill.last-used.recording{box-shadow:0 0 0 3px rgba(220,38,38,.18)}
+  .lang-pill:disabled{opacity:.45;cursor:not-allowed}
+  .pill-btn:disabled{opacity:.45;cursor:not-allowed}
+  .swap-btn{display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;flex-shrink:0;align-self:center;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-size:21px;color:var(--text);padding:0;user-select:none}
+  .swap-btn:active{transform:rotate(180deg)}
+  .swap-btn{transition:transform .25s}
+  .swap-btn:disabled{opacity:.45;cursor:not-allowed}
+  /* Top-left group: Language shortcut + live badge */
+  .top-left{display:flex;gap:8px;align-items:center;min-width:0}
+  /* Pill wrapper (layout only — the old per-pill Change tabs are gone) */
+  .pill-wrap{position:relative;flex:1;display:flex;min-width:0}
+  .pill-wrap .lang-pill{flex:1;width:100%}
+  /* Language menu (opened from the 🌐 Language button; targets the last-used side) */
+  .lang-row{position:relative}
+  .lang-menu{position:absolute;top:calc(100% + 8px);left:0;z-index:70;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;min-width:240px;max-width:88vw;display:flex;flex-direction:column;gap:2px}
+  .lang-menu.align-right{left:auto;right:0}
+  .lang-menu[hidden]{display:none}
+  .lang-menu .menu-title{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 12px 4px}
+  .lang-menu button{display:flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--text);border-radius:10px;padding:10px 12px;font-weight:700;font-size:15px;text-align:left;min-height:44px;width:100%}
+  .lang-menu button.current{background:var(--card2)}
+  .lang-menu button .check{margin-left:auto;color:var(--accent);font-weight:900}
+  .dir-hint{text-align:center;font-size:12.5px;color:var(--muted);margin:0 0 10px;font-weight:600;flex-shrink:0}
+  .big-area{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;margin-top:0}
+  .big-area .empty{flex:1;display:flex;flex-direction:column;justify-content:center;border:none;background:transparent}
+  /* Settings becomes a full-screen sheet with its own scroll, so the chat layout stays fixed behind it */
+  .settings-panel{position:fixed;inset:0;z-index:40;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg);padding:72px 14px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));margin-top:0}
+  .settings-panel>*{max-width:760px;margin-left:auto;margin-right:auto}
+  .settings-panel[hidden]{display:none}
+  .settings-head strong{font-size:17px;display:block}
+  .settings-head span{font-size:12.5px;color:var(--muted)}
+  /* Clean shortcut toggle (beside Settings) */
+  .pill-btn.clean-toggle.active{background:#059669;border-color:#059669;color:#fff}
+  /* CLEAN MODE — main screen only. Settings panel is deliberately NOT targeted,
+     so its labels/notes stay normal when opened. */
+  body.clean-mode .live-badge{display:none}
+  body.clean-mode .top-actions{margin-left:auto}
+  body.clean-mode .dir-hint{display:none}
+  body.clean-mode .composer-head{display:none}
+  body.clean-mode #emptyState{display:none !important}
+  /* Pill buttons keep their FULL text (name + sub-label: "Tap to talk" when
+     idle, "● Listening… tap again to translate" while recording) in Clean
+     mode too — the owner explicitly wants that text never removed. */
+  body.clean-mode #composerHint,body.clean-mode #micNote{display:none}
+  body.clean-mode .clean-preview{display:none !important}
+  body.clean-mode .msg .cleaned,body.clean-mode .msg .raw,body.clean-mode .msg .badge{display:none !important}
+  body.clean-mode textarea{margin-top:4px}
+  /* Partner language dropdown (Settings only) */
+  .partner-select{width:100%;border:1.5px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:12px;font-weight:700;font-size:16px;min-height:52px}
+  .partner-note{font-size:12.5px;color:var(--muted);line-height:1.5;margin:8px 2px 0}
+  .tone-disabled{opacity:.45;pointer-events:none}
+  .tone-off-note{display:none;font-size:12.5px;color:var(--muted);line-height:1.45;margin:8px 2px 0}
+  .tone-off-note.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap" id="appWrap">
+  <div class="topbar">
+    <div class="top-left">
+      <button class="pill-btn" id="langBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Language — change the language of the side you used last">🌐 Language</button>
+      <div class="live-badge"><span class="dot"></span> Conversation mode</div>
+    </div>
+    <div class="top-actions">
+      <button class="pill-btn clean-toggle" id="cleanModeBtn" aria-pressed="false" aria-label="Clean mode — hide all instructions on the main screen">Clean</button>
+      <button class="pill-btn" id="settingsBtn" aria-expanded="false">⚙ Settings</button>
+    </div>
+  </div>
+
+  <div class="lang-row">
+    <div class="pill-wrap">
+      <button class="lang-pill" id="pillEn" aria-pressed="false"><span id="pillEnName">🇺🇸 English</span><small id="pillEnSub">Tap to talk</small></button>
+    </div>
+    <button class="swap-btn" id="swapBtn" aria-label="Refresh — clear conversation" title="Refresh — clear conversation">⟳</button>
+    <div class="pill-wrap">
+      <button class="lang-pill" id="pillJa" aria-pressed="false"><span id="pillJaName">🇯🇵 Japanese</span><small id="pillJaSub">Tap to talk • タップして話す</small></button>
+    </div>
+    <div class="lang-menu" id="langMenu" hidden role="menu" aria-label="Choose a language">
+      <div class="menu-title" id="langMenuTitle">Language</div>
+      <button role="menuitem" data-lang="en">🇺🇸 English<span class="check"></span></button>
+      <button role="menuitem" data-lang="ja">🇯🇵 Japanese<span class="check"></span></button>
+      <button role="menuitem" data-lang="tl">🇵🇭 Tagalog<span class="check"></span></button>
+      <button role="menuitem" data-lang="ceb">🇵🇭 Bisaya (Cebuano)<span class="check"></span></button>
+    </div>
+  </div>
+  <p class="dir-hint" id="dirHint">Tap <b>English</b> to talk — tap it again to stop &amp; translate into Japanese. Tap <b>Japanese</b> the same way — it translates into English.</p>
+
+  <section class="composer big-area" id="composerCard">
+    <div class="composer-head">
+      <strong id="composerTitle">🇺🇸 You — speak in English</strong>
+      <span class="status" id="statusEl"><span class="pulse"></span><span id="statusText">Ready — tap English or Japanese to talk, or type</span></span>
+    </div>
+    <div class="feed-wrap">
+    <div class="feed" id="feed">
+    <div class="empty" id="emptyState">
+      <strong>Your conversation space</strong>
+      <p>Tap <b>English</b> or <b>Japanese</b> above to start talking, tap the same one again to stop and translate — or type and tap “I’m Done”. Rambling is fine, Smart Clean tidies it first:<br><em>“Um, so, like, I, I want to, you know, I want to go to the station, the station please”</em><br>becomes <b>“I want to go to the station, please.”</b> → 駅に行きたいです。</p>
+    </div>
+  </div>
+    <button class="latest-btn" id="latestBtn" hidden>↓ Latest · Speak</button>
+    </div>
+
+  <div class="pinned-controls" id="pinnedControls">
+    <div class="clean-preview" id="cleanPreview">
+      <small>✨ Cleaned meaning — this is what will be translated</small>
+      <p id="cleanPreviewText"></p>
+      <div class="stats" id="cleanStats"></div>
+    </div>
+
+    <label class="sr-only" for="inputBox" id="inputLabel">Message to translate — type in English, or tap the microphone and talk</label>
+    <textarea id="inputBox" aria-label="Message to translate — type in English, or tap the microphone and talk" placeholder="Type here, or tap 🎤 and talk… Take your time. Nothing translates until you tap “I’m Done — Translate”."></textarea>
+    <p class="hint" id="composerHint">💡 <b>Long is okay.</b> Repeat yourself, restart sentences — Smart Clean will tidy it before translating. Press the big green button only when you are <b>completely finished</b>.</p>
+
+    <div class="composer-actions">
+      <button class="mic-btn" id="micBtn" aria-label="Start or stop voice input">🎤</button>
+      <button class="translate-btn" id="translateBtn">✓ I’m Done — Clean &amp; Translate</button>
+      <button class="clear-btn" id="clearBtn">Clear</button>
+    </div>
+    <p class="hint" id="micNote">Voice works best in Chrome / Edge. If mic isn’t available, typing works exactly the same way.</p>
+  </div>
+  </section>
+
+  <div class="credit">Made by <a href="https://peakademy.com" target="_blank" rel="noopener"><span class="credit-brand">Peakademy</span> · peakademy.com</a></div>
+
+  <div class="settings-panel" id="settingsPanel" hidden>
+    <div class="settings-head"><strong>⚙ Settings</strong><span>Set up once — your choices are saved on this device and restored next time you open the app. One exception: Clean mode is always ON when the app opens — tapping Clean turns it off for this session only, and the next open starts Clean again. Tap ⚙ Settings again to close.</span></div>
+
+  <!-- SMART CLEAN - hero feature -->
+  <section class="clean-banner" aria-label="Smart Clean">
+    <div style="font-size:28px;line-height:1">✨</div>
+    <div style="flex:1;min-width:0">
+      <h2>Smart Clean is ON — we translate the meaning, not the rambling</h2>
+      <p><b>Cleanup follows the LANGUAGE, whichever side speaks it — English: full clean. Japanese, Tagalog, Bisaya: light clean only — softeners and indirect phrasing are kept.</b> For English, the app removes “uh, um, like, you know…”, repeated phrases &amp; false starts, and condenses rambling to what you meant. For Japanese, it removes only pure fillers (えっと、あのー、そのー…), immediate repeats and false starts — ちょっと, たぶん, 〜と思います and trailing 〜んですけど… are kept, so the speaker’s meaning and manner survive into the other language. Tagalog and Bisaya get the same light touch — meaning words like <i>po</i>, <i>kasi</i>, <i>naman</i> (and Bisaya <i>ra</i>, <i>lang</i>, <i>gud</i>) are never removed.</p>
+    </div>
+    <div class="switch" role="group" aria-label="Smart Clean toggle">
+      <button id="cleanOn" class="active">Clean ON</button>
+      <button id="cleanOff">OFF</button>
+    </div>
+  </section>
+
+  <div class="steps" aria-label="How it works">
+    <div class="step"><b>🎤</b><span>Talk as long as you want</span><small>Nothing is sent mid-sentence. No cutting off.</small></div>
+    <div class="step"><b>✨</b><span>Tap “I’m Done”</span><small>App cleans first — only English gets full clean</small></div>
+    <div class="step"><b>💬</b><span>Clean translation appears</span><small>And speaks aloud. Raw words stay below.</small></div>
+  </div>
+
+  <p class="label">1 — Who is speaking?</p>
+  <div class="speakers">
+    <button class="speaker active-en" id="pickEn">
+      <span class="flag" id="pickEnFlag">🇺🇸</span>
+      <span><strong>You</strong><small id="pickEnSub">Speak English → Japanese</small></span>
+    </button>
+    <button class="speaker" id="pickJa">
+      <span class="flag" id="pickJaFlag">🇯🇵</span>
+      <span><strong id="pickJaTitle">Partner • 相手</strong><small id="pickJaSub">Speak Japanese → English</small></span>
+    </button>
+  </div>
+
+  <p class="label" id="langSectionLabel">Languages — one for each person talking</p>
+  <p class="label" style="margin-top:4px;text-transform:none;letter-spacing:0;font-size:13px">You speak</p>
+  <select class="partner-select" id="youLangSelect" aria-label="Your language — the language you speak">
+    <option value="en">🇺🇸 English</option>
+    <option value="ja">🇯🇵 Japanese</option>
+    <option value="tl">🇵🇭 Tagalog</option>
+    <option value="ceb">🇵🇭 Bisaya (Cebuano)</option>
+  </select>
+  <p class="label" style="text-transform:none;letter-spacing:0;font-size:13px">Partner speaks</p>
+  <select class="partner-select" id="partnerLangSelect" aria-label="Partner language — the language your partner speaks">
+    <option value="en">🇺🇸 English</option>
+    <option value="ja">🇯🇵 Japanese</option>
+    <option value="tl">🇵🇭 Tagalog</option>
+    <option value="ceb">🇵🇭 Bisaya (Cebuano)</option>
+  </select>
+  <p class="tone-off-note" id="langDiffNote">The two sides must be <b>different languages</b> — the other side was swapped so the conversation still works.</p>
+  <p class="partner-note" id="partnerLangNote">Both people get a language: <b>“You speak”</b> is the person talking first (left button), <b>“Partner speaks”</b> is the other person (right button). Each button records in its own language and translates into the other side’s language. The main screen stays simple — just the two chosen languages. <b>Tagalog:</b> translation, voice recognition, and spoken voice work on most phones. <b>Bisaya (Cebuano):</b> translation works, but many phones have <b>no Bisaya voice</b> for speaking aloud and Bisaya voice recognition is weak — typing always works. If no matching voice exists, the app uses your phone’s default voice instead of failing. Japanese, Tagalog and Bisaya get <b>light clean only</b> — fillers and repeats are removed, but meaning words like <i>po</i>, <i>kasi</i>, <i>naman</i> are never removed.</p>
+
+  <p class="label">Voices — how each person sounds when a translation is spoken aloud</p>
+  <div class="voice-rows">
+    <div class="voice-row">
+      <span class="vname">🇺🇸 You<small id="yourVoiceSub">Your voice — how your messages sound in Japanese</small></span>
+      <div class="vswitch" role="group" aria-label="Your voice">
+        <button id="voiceEnMale" class="active">♂ Male</button>
+        <button id="voiceEnFemale">♀ Female</button>
+      </div>
+      <select class="voice-select" id="yourVoiceSelect" aria-label="Choose the exact voice for your messages"></select>
+      <button class="pill-btn" id="yourVoicePreview">▶ Sample</button>
+    </div>
+    <div class="voice-row">
+      <span class="vname"><span id="partnerVoiceFlag">🇯🇵</span> <span id="partnerVoiceTitle">Partner • 相手</span><small id="partnerVoiceSub">Their voice — how their messages sound in English</small></span>
+      <div class="vswitch" role="group" aria-label="Partner voice">
+        <button id="voiceJaMale">♂ Male</button>
+        <button id="voiceJaFemale" class="active">♀ Female</button>
+      </div>
+      <select class="voice-select" id="partnerVoiceSelect" aria-label="Choose the exact voice for partner messages"></select>
+      <button class="pill-btn" id="partnerVoicePreview">▶ Sample</button>
+    </div>
+  </div>
+  <p class="voice-note">Now uses a <b>real voice at its natural pitch</b> — no fake pitch-shifting (that was what sounded robotic). Your chosen defaults are built in for the original setup: <b>ja-jp-x-jac-network</b> when your side is spoken in Japanese (Male) and <b>en-us-x-tpf-network</b> when the Partner’s side is spoken in English (Female) — on “Auto” the app uses those exact voices whenever your device offers them. For every other language, “Auto” picks the most natural-sounding matching voice for that language and gender (preferring Natural / Neural / Google voices). If your device has several, pick the exact one you like from the list and tap ▶ Sample to hear it the way it will actually speak.</p>
+
+  <div id="toneSection">
+  <p class="label">Japanese tone — how translations INTO Japanese sound</p>
+  <div class="voice-row">
+    <span class="vname">🎩 Politeness level<small>Applies whenever the translation comes out in Japanese, from either side</small></span>
+    <div class="vswitch" role="group" aria-label="Japanese politeness tone">
+      <button id="toneCasual">Casual</button>
+      <button id="tonePolite" class="active">Polite</button>
+      <button id="toneFormal">Formal</button>
+    </div>
+  </div>
+  <p class="tone-off-note" id="toneOffNote">Politeness tone applies to <b>Japanese only</b> — it is off while neither side speaks Japanese. Set either “You speak” or “Partner speaks” to Japanese to use it.</p>
+  </div>
+  <p class="voice-note">Japanese has built-in politeness levels, and the wrong one can make you sound rude or arrogant by accident. <b>Polite (丁寧語 — です・ます)</b> is the safe default for almost everyone. <b>Casual (タメ口)</b> is plain form — close friends and family only. <b>Formal (敬語)</b> adds extra respect for business, elders, and officials. The app adjusts the Japanese sentence endings to match the level you pick.</p>
+
+  <p class="label">Quick phrases — tap to load, then tap “I’m Done”</p>
+  <div class="phrases" id="phrases"></div>
+
+  <div class="face-row" style="margin-top:16px">
+      <button class="pill-btn" id="flipBtn">🔄 Face-to-face flip</button>
+      <button class="pill-btn" id="clearAllBtn">Clear chat</button>
+    </div>
+
+  <p class="label">More from Peakademy</p>
+  <div class="promo-links">
+    <a class="promo-link" href="https://peakademy.com" target="_blank" rel="noopener">Peakademy — Learn in Japan, made simple<span class="promo-arrow">›</span></a>
+    <a class="promo-link" href="https://drive.peakademy.com" target="_blank" rel="noopener">🚗 Japan Drive Sensei — free driving test practice<span class="promo-arrow">›</span></a>
+    <a class="promo-link" href="https://nihongo.peakademy.com" target="_blank" rel="noopener">🗣️ Nihongo Buddy — free Japanese lessons<span class="promo-arrow">›</span></a>
+    <a class="promo-link" href="https://guides.peakademy.com" target="_blank" rel="noopener">🧭 Japan Life Guides — living in Japan guides<span class="promo-arrow">›</span></a>
+  </div>
+
+  <p class="foot">Translations use an online translation service and need internet. Voice recognition &amp; voice playback depend on your browser. The tone setting adjusts common Japanese sentence endings (です・ます, plain form, 敬語) — for very important conversations, double-check the Japanese with a native speaker. Your raw words are always shown small under each message — nothing is hidden.</p>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var inputBox = $('inputBox'), feed = $('feed'), emptyState = $('emptyState');
+  var translateBtn = $('translateBtn'), micBtn = $('micBtn'), statusText = $('statusText'), statusEl = $('statusEl');
+  var composerTitle = $('composerTitle'), composerHint = $('composerHint');
+  var cleanPreview = $('cleanPreview'), cleanPreviewText = $('cleanPreviewText'), cleanStats = $('cleanStats');
+  var toastEl = $('toast');
+
+  var state = { speaker:'en', lastUsed:'en', clean:true, cleanMode:true, flipped:false, busy:false, voiceEn:'male', voiceJa:'female', tone:'polite', yourVoiceURI:'auto', partnerVoiceURI:'auto', youLang:'en', partnerLang:'ja' };
+  // BOTH sides have a selectable language: state.youLang ("You speak", the
+  // left pill / person talking first) and state.partnerLang ("Partner
+  // speaks", the right pill). Languages are chosen in Settings via two
+  // dropdowns, or quickly via the 🌐 Language button, which always targets
+  // the LAST-USED side (state.lastUsed — 'en' = You/left, 'ja' =
+  // Partner/right; default 'en'). Tapping a pill to talk, or typing /
+  // translating from a side, marks that side as last-used, and the
+  // last-used pill carries a subtle highlight (see .lang-pill.last-used).
+  // lastUsed is session-only: every open starts on the You/left side.
+  // Defaults: You = English, Partner = Japanese — the app opens as before.
+  // speaker stays 'en' | 'ja' internally as SIDE ids only: 'en' = the YOU
+  // side, 'ja' = the PARTNER side. A side's actual language is always looked
+  // up from state.youLang / state.partnerLang — never assumed from the id.
+  var LANG_INFO = {
+    en:  { name:'English', flag:'🇺🇸', bcp:'en-US', native:'Tap to talk', sample:'Hello, this is the voice I will use.', placeholder:'Type here, or tap 🎤 and talk in English… Take your time. Nothing translates until you tap “I’m Done — Translate”.', cleanPh:'Type here…' },
+    ja:  { name:'Japanese', flag:'🇯🇵', bcp:'ja-JP', native:'タップして話す', sample:'こんにちは、この声で話します。', placeholder:'ここに入力するか、🎤をタップして日本語で話してください。終わるまで翻訳しません。「完了 — 翻訳」を押してください。', cleanPh:'ここに入力…' },
+    tl:  { name:'Tagalog', flag:'🇵🇭', bcp:'tl-PH', native:'I-tap para magsalita', sample:'Kumusta, ito ang boses ko.', placeholder:'Mag-type dito, o i-tap ang 🎤 at magsalita sa Tagalog… Walang ma-translate hangga’t hindi mo i-tap ang “I’m Done — Translate”.', cleanPh:'Mag-type dito…' },
+    ceb: { name:'Bisaya', flag:'🇵🇭', bcp:'ceb-PH', native:'I-tap para mosulti', sample:'Kumusta, mao ni akong tingog.', placeholder:'Pag-type dinhi, o i-tap ang 🎤 ug pagsulti sa Bisaya… Walay ma-translate hangtod i-tap nimo ang “I’m Done — Translate”.', cleanPh:'Pag-type dinhi…' }
+  };
+  var LANG_CODES = ['en','ja','tl','ceb'];
+  function langInfo(code){ return LANG_INFO[code] || LANG_INFO.en; }
+  function youInfo(){ return langInfo(state.youLang); }
+  function partnerInfo(){ return langInfo(state.partnerLang); }
+  function youName(){ return youInfo().name; }
+  function partnerName(){ return partnerInfo().name; }
+  // Actual translation/recognition code for a speaker SIDE ('en'=you, 'ja'=partner)
+  function speakerLangCode(s){ return s==='en' ? state.youLang : state.partnerLang; }
+  function otherLangCode(s){ return s==='en' ? state.partnerLang : state.youLang; }
+  function bcpFor(code){ var inf = LANG_INFO[code]; return inf ? inf.bcp : 'en-US'; }
+  function readyText(){ return 'Ready — tap ' + youName() + ' or ' + partnerName() + ' to talk, or type'; }
+  // cleanMode = UI Clean shortcut (hide instructions). Different from clean = Smart Clean (translation text cleaning).
+  // cleanMode is NOT a saved preference: it is ALWAYS ON when the app opens. The user can
+  // tap Clean to turn it OFF for this session only; the next open/reload starts Clean ON again.
+  // yourVoiceURI / partnerVoiceURI = a specific device voice the user picked ('auto' = best natural match)
+  // tone = politeness level applied to Japanese translations: 'casual' | 'polite' | 'formal'
+  // voiceEn = the voice gender used for YOUR messages; voiceJa = for the PARTNER's messages
+  // speaker 'en' = You speaking English -> Japanese ; 'ja' = Partner speaking Japanese -> English
+
+  // ---------- SETTINGS PERSISTENCE (setup once, restored on reload) ----------
+  // Only these preference fields are saved — never conversation content.
+  var SETTINGS_KEY = 'translator-settings-v1';
+  function saveSettings(){
+    try{
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+        speaker: state.speaker, clean: state.clean, voiceEn: state.voiceEn, voiceJa: state.voiceJa,
+        tone: state.tone, yourVoiceURI: state.yourVoiceURI, partnerVoiceURI: state.partnerVoiceURI,
+        youLang: state.youLang, partnerLang: state.partnerLang
+      }));
+    }catch(e){ /* storage unavailable (private mode etc.) — app keeps working for this session */ }
+  }
+  function loadSettings(){
+    try{
+      var raw = localStorage.getItem(SETTINGS_KEY); if(!raw) return;
+      var s = JSON.parse(raw); if(!s || typeof s !== 'object') return;
+      if(s.speaker==='en' || s.speaker==='ja') state.speaker = s.speaker;
+      if(typeof s.clean === 'boolean') state.clean = s.clean;
+      if(s.voiceEn==='male' || s.voiceEn==='female') state.voiceEn = s.voiceEn;
+      if(s.voiceJa==='male' || s.voiceJa==='female') state.voiceJa = s.voiceJa;
+      if(s.tone==='casual' || s.tone==='polite' || s.tone==='formal') state.tone = s.tone;
+      if(typeof s.yourVoiceURI === 'string' && s.yourVoiceURI) state.yourVoiceURI = s.yourVoiceURI;
+      if(typeof s.partnerVoiceURI === 'string' && s.partnerVoiceURI) state.partnerVoiceURI = s.partnerVoiceURI;
+      if(LANG_CODES.indexOf(s.youLang)>=0) state.youLang = s.youLang;
+      if(LANG_CODES.indexOf(s.partnerLang)>=0) state.partnerLang = s.partnerLang;
+      // The two sides must differ — if a saved pair ever collides, restore
+      // the sensible default for the partner side.
+      if(state.youLang === state.partnerLang) state.partnerLang = state.youLang==='en' ? 'ja' : 'en';
+    }catch(e){ /* corrupted/unavailable storage — fall back to defaults */ }
+  }
+  loadSettings();
+
+  function toast(msg){ toastEl.textContent = msg; toastEl.classList.add('show'); setTimeout(function(){ toastEl.classList.remove('show'); }, 2600); }
+
+  // ---------- SMART CLEAN ----------
+  var EN_FILLERS = ['you know','i mean','a lot of','you see','well','um','uh','uhm','er','ah','like','actually','basically','literally','so','right'];
+  // Hedges that carry MEANING (uncertainty) are NEVER removed: 'kind of', 'sort of',
+  // 'maybe', 'perhaps', 'might', 'not sure', 'I think', 'probably' — stripping them
+  // would change what the speaker meant. Only pure fillers/repeats are cleaned.
+  // Note: 'like'/'so' removal is conservative — only when filler-like (surrounded by commas/spaces at clause edges) handled below
+  function dedupeNgrams(str){
+    function norm(w){ return w.toLowerCase().replace(/[^a-z0-9']/g,''); }
+    var result = str;
+    for(var n=3;n>=2;n--){
+      var words = result.split(' '); var seen = {}; var out = [];
+      for(var k=0;k<words.length;k++){
+        out.push(words[k]);
+        if(out.length>=n){
+          var gram = out.slice(out.length-n).map(norm).join(' ');
+          if(gram.replace(/ /g,'') && seen[gram]){ out.splice(out.length-n, n); }
+          else { seen[gram]=true; }
+        }
+      }
+      result = out.join(' ');
+    }
+    return result;
+  }
+  function cleanEnglish(raw){
+    var original = raw;
+    var t = raw.replace(/\s+/g,' ').trim();
+    var removed = 0;
+    // Remove explicit hesitation sounds anywhere
+    t = t.replace(/\b(uh+|um+|uhm+|er+|ah+|hmm+)\b/gi, function(){ removed++; return ' '; });
+    // Remove filler phrases (comma-surrounded or sentence-start).
+    // 'kind of' / 'sort of' are deliberately NOT in this list: they are hedges that
+    // signal uncertainty ("I'm kind of tired" ≠ "I'm tired"), so they are preserved.
+    var phrases = ['you know','i mean','you see'];
+    phrases.forEach(function(p){
+      var re = new RegExp(',?\\s*\\b'+p.replace(/ /g,'\\s+')+'\\b\\s*,?','gi');
+      t = t.replace(re, function(){ removed++; return ' '; });
+    });
+    // Filler 'like' when not a verb: ", like," or sentence-start "like"
+    t = t.replace(/(^|,\s*)like\s+/gi, function(m,p1){ removed++; return p1; });
+    t = t.replace(/\s+like\s*,\s*/gi, function(){ removed++; return ', '; });
+    // Remove repeated words, even with a comma between ("I, I want" / "want want")
+    t = t.replace(/\b(\w+)([,\s]+\1\b)+/gi, '$1');
+    // Normalize spaces/punct
+    t = t.replace(/\s+/g,' ').replace(/\s+([,.!?])/g,'$1').replace(/,\s*,+/g,',').trim();
+    // Per-sentence: clean clauses — drop filler-only clauses, duplicate clauses, and false-start fragments that a later clause completes
+    var fillerClause = {'so':1,'well':1,'like':1,'um':1,'uh':1,'okay':1,'ok':1,'and so':1,'you know':1,'i mean':1};
+    var parts = t.match(/[^.!?]+[.!?]*\s*/g) || [t];
+    var cleanedParts = parts.map(function(s){
+      var pm = s.match(/[.!?]\s*$/); var punct = pm ? pm[0].trim() : '';
+      var body = s.replace(/[.!?]\s*$/,'').trim(); if(!body) return '';
+      var clauses = body.split(',').map(function(c){ return c.trim(); }).filter(function(c){ return c.length; });
+      clauses = clauses.filter(function(c){ if(fillerClause[c.toLowerCase()]){ removed++; return false; } return true; });
+      var seenC = {}, outC = [];
+      clauses.forEach(function(c){ var k = c.toLowerCase(); if(seenC[k]){ removed++; return; } seenC[k] = true; outC.push(c); });
+      outC = outC.filter(function(c, i){
+        var k = c.toLowerCase();
+        for(var j=0;j<outC.length;j++){ if(j!==i){ var k2 = outC[j].toLowerCase(); if(k2.indexOf(k)===0 && k2.length>k.length && k.split(' ').length < k2.split(' ').length){ removed++; return false; } } }
+        return true;
+      });
+      var joined = dedupeNgrams(outC.join(', '));
+      return (joined + punct).trim();
+    }).filter(function(s){ return s.length; });
+    // Dedupe whole sentences + drop a short sentence that a longer one completes
+    var seen = {}, out = [];
+    cleanedParts.forEach(function(s){
+      var key = s.toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
+      if(!key || seen[key]) { if(key) removed++; return; }
+      seen[key] = true; out.push(s);
+    });
+    out = out.filter(function(s, i){
+      var k = s.toLowerCase().replace(/[^a-z0-9 ]/g,'').trim();
+      for(var j=0;j<out.length;j++){ if(j!==i){ var k2 = out[j].toLowerCase().replace(/[^a-z0-9 ]/g,'').trim(); if(k2.indexOf(k)===0 && k2.length>k.length+4 && k.split(' ').length<=4){ removed++; return false; } } }
+      return true;
+    });
+    var result = out.join(' ').replace(/\s+/g,' ').replace(/\s+([,.!?])/g,'$1').trim();
+    if(result){
+      result = result.charAt(0).toUpperCase() + result.slice(1);
+      if(!/[.!?]$/.test(result)) result += '.';
+    }
+    return { text: result || original.trim(), removed: removed, before: original.trim().length, after: (result||'').length };
+  }
+
+  // ---------- JAPANESE: LIGHT CLEAN ONLY ----------
+  // Japanese is NEVER cleaned the English way: no condensing, no summarizing.
+  // Much of what looks like filler in Japanese carries meaning or tone, so
+  // these are NEVER removed: ちょっと (softener), たぶん / 〜かもしれない
+  // (uncertainty), 一応, 〜と思います, indirect/trailing forms like
+  // 〜んですけど…, and sentence-ending particles (ね・よ・かな…). They stay in
+  // the cleaned text so the translation can carry them into English
+  // ("a little…", "I think…", "maybe…", "if possible…").
+  // Light clean removes ONLY clear noise:
+  //   1. Pure hesitation fillers (えっと, あのー, そのー and their variants)
+  //   2. Immediate repeated words/phrases (same clause said twice in a row)
+  //   3. False starts — a fragment the very next phrase restarts and completes
+  // The long ー forms below are never real words (the demonstratives are
+  // あの/その without ー), so they are safe to strip wherever they sit.
+  var JA_PURE_FILLERS = ['えーと','ええと','えっと','あのー','そのー','うーん','うんと','えー'];
+  function cleanJapanese(raw){
+    var original = raw; var t = raw.replace(/\s+/g,'').trim(); var removed = 0;
+    // 1) Pure hesitation fillers, longest first so えーと wins over えー
+    var sorted = JA_PURE_FILLERS.slice().sort(function(a,b){ return b.length-a.length; });
+    sorted.forEach(function(f){
+      var parts = t.split(f);
+      if(parts.length>1){ removed += parts.length-1; t = parts.join(''); }
+    });
+    // 2) Per sentence: drop standalone filler clauses, immediate repeats,
+    //    and false starts. Bare あの/その are stripped ONLY as standalone
+    //    clauses (あの、…) — attached to a noun (あの駅, その人) they are real
+    //    demonstratives and are kept.
+    var sents = t.match(/[^。！？]+[。！？]*/g) || [t];
+    var outSents = [];
+    sents.forEach(function(s){
+      var pm = s.match(/[。！？]+$/); var punct = pm ? pm[0] : '';
+      var body = punct ? s.slice(0, s.length - punct.length) : s;
+      if(!body) return;
+      var clauses = body.split('、').map(function(c){ return c.trim(); }).filter(function(c){ return c.length; });
+      clauses = clauses.filter(function(c){ if(c==='あの' || c==='その'){ removed++; return false; } return true; });
+      var kept = [];
+      clauses.forEach(function(c){
+        if(kept.length && kept[kept.length-1]===c){ removed++; return; } // immediate repeat only — a clause repeated later for emphasis stays
+        kept.push(c);
+      });
+      kept = kept.filter(function(c, i){
+        if(i+1>=kept.length) return true;
+        var next = kept[i+1];
+        // False start: this fragment is the opening of the very next clause,
+        // which restarts and completes it (駅に、駅に行きたい → 駅に行きたい).
+        // A clause ending in a complete predicate (ます/です/ました/でした)
+        // is a finished statement, not a fragment, so it is never dropped here.
+        if(next.length>c.length && next.indexOf(c)===0 && !/(ます|です|ました|でした)$/.test(c)){ removed++; return false; }
+        return true;
+      });
+      var joined = kept.join('、');
+      if(joined) outSents.push(joined + punct);
+    });
+    // 3) Drop a sentence only when it immediately repeats the previous one
+    var out = [];
+    outSents.forEach(function(s){ if(out.length && out[out.length-1]===s){ removed++; return; } out.push(s); });
+    var result = out.join('').replace(/、+/g,'、').replace(/、([。！？])/g,'$1').replace(/^[、,]+/,'').trim();
+    return { text: result || original.trim(), removed: removed, before: original.trim().length, after: (result||'').length };
+  }
+
+  // ---------- TAGALOG / BISAYA (CEBUANO): LIGHT CLEAN ONLY ----------
+  // Same philosophy as Japanese: NEVER summarize or compress, and never
+  // remove meaning carriers. Tagalog: kasi (because), daw/raw (reportedly),
+  // naman, po (politeness — must survive into English nuance) are NEVER
+  // touched. "ano" is removed ONLY in clearly-filler positions (set off by
+  // commas, or sentence-start "ano," / trailing ", ano") because bare "ano"
+  // can mean "what". Cebuano: "kuan" (placeholder word) is filler in the
+  // same set-off positions; particles ra, lang, gud/gyud, bitaw carry
+  // meaning or tone and are NEVER removed.
+  // Light clean removes ONLY: hesitation sounds (eh, uh, um, ah), set-off
+  // filler ano/kuan, immediate repeated words, and immediate repeated clauses.
+  function cleanFilipino(raw, fillerWord){
+    var original = raw; var t = raw.replace(/\s+/g,' ').trim(); var removed = 0;
+    t = t.replace(/\b(uh+|um+|uhm+|er+|ah+|eh+|hmm+)\b/gi, function(){ removed++; return ' '; });
+    if(fillerWord){
+      var fw = fillerWord;
+      // ", ano," / ", ano." set-off filler
+      t = t.replace(new RegExp(',\\s*'+fw+'\\s*(?=[,.!?])','gi'), function(){ removed++; return ''; });
+      // sentence-start "Ano, ..." filler
+      t = t.replace(new RegExp('(^|[.!?]\\s*)'+fw+'\\s*,\\s*','gi'), function(m,p1){ removed++; return p1; });
+      // trailing ", ano" at sentence end
+      t = t.replace(new RegExp(',\\s*'+fw+'\\s*([.!?]|$)','gi'), function(m,p1){ removed++; return p1||''; });
+    }
+    // Immediate repeated words ("gusto gusto ko" -> "gusto ko"), comma-tolerant
+    t = t.replace(/\b([\w’']+)([,\s]+\1\b)+/gi, '$1');
+    t = t.replace(/\s+/g,' ').replace(/\s+([,.!?])/g,'$1').replace(/,\s*,+/g,',').replace(/^,\s*/,'').trim();
+    // Drop a clause only when it immediately repeats the previous clause
+    var parts = t.match(/[^.!?]+[.!?]*/g) || [t];
+    var out = [];
+    parts.forEach(function(s){
+      var trimmed = s.trim(); if(!trimmed) return;
+      var key = trimmed.toLowerCase().replace(/[.!?]+$/,'').trim();
+      if(out.length && out[out.length-1].key === key){ removed++; return; }
+      out.push({ key:key, text:trimmed });
+    });
+    var result = out.map(function(o){ return o.text; }).join(' ').replace(/\s+/g,' ').trim();
+    if(result){ result = result.charAt(0).toUpperCase() + result.slice(1); if(!/[.!?]$/.test(result)) result += '.'; }
+    return { text: result || original.trim(), removed: removed, before: original.trim().length, after: (result||'').length };
+  }
+  function cleanTagalog(raw){ return cleanFilipino(raw, 'ano'); }
+  function cleanCebuano(raw){ return cleanFilipino(raw, 'kuan'); }
+
+  function doClean(raw, lang){
+    if(!state.clean) return { text: raw.trim(), removed:0, before: raw.trim().length, after: raw.trim().length, off:true };
+    if(lang==='ja') return cleanJapanese(raw);
+    if(lang==='tl') return cleanTagalog(raw);
+    if(lang==='ceb') return cleanCebuano(raw);
+    return cleanEnglish(raw);
+  }
+
+  function updatePreview(){
+    var raw = inputBox.value;
+    if(!raw.trim() || !state.clean){ cleanPreview.classList.remove('show'); return; }
+    var c = doClean(raw, speakerLangCode(state.speaker));
+    if(c.text.toLowerCase() === raw.trim().toLowerCase() && c.removed===0){ cleanPreview.classList.remove('show'); return; }
+    cleanPreviewText.textContent = c.text;
+    var saved = Math.max(0, c.before - c.after);
+    cleanStats.textContent = '✂️ Cleaned: ' + c.before + ' → ' + c.after + ' characters' + (saved? ' ('+saved+' removed)' : '') + (c.removed? ' • '+c.removed+' filler/repeat'+(c.removed>1?'s':'')+' removed' : '');
+    cleanPreview.classList.add('show');
+  }
+  var previewTimer=null;
+  inputBox.addEventListener('input', function(){ setLastUsed(state.speaker); translateBtn.disabled = !inputBox.value.trim() || state.busy; clearTimeout(previewTimer); previewTimer=setTimeout(updatePreview, 350); });
+  translateBtn.disabled = true;
+
+  // ---------- SPEAKER PICKER ----------
+  function setSpeaker(s){
+    state.speaker = s; stopListening();
+    $('pickEn').className = 'speaker' + (s==='en' ? ' active-en' : '');
+    $('pickJa').className = 'speaker' + (s==='ja' ? ' active-ja' : '');
+    var code = speakerLangCode(s); var inf = langInfo(code); var isYou = s==='en';
+    composerTitle.textContent = isYou
+      ? (code==='en' ? '🇺🇸 You — speak in English' : inf.flag + ' You — speak in ' + inf.name)
+      : (code==='ja' ? '🇯🇵 Partner — speak in Japanese • 日本語で話してください' : inf.flag + ' Partner — speak in ' + inf.name);
+    inputBox.placeholder = inf.placeholder;
+    inputBox.setAttribute('lang', code);
+    var ariaMsg = code==='ja'
+      ? '翻訳するメッセージ — 日本語で入力するか、マイクをタップして話してください'
+      : 'Message to translate — type in ' + inf.name + ', or tap the microphone and talk';
+    inputBox.setAttribute('aria-label', ariaMsg);
+    var lbl = $('inputLabel'); if(lbl) lbl.textContent = ariaMsg;
+    if(state.cleanMode){ inputBox.placeholder = inf.cleanPh; }
+    updateLangPills();
+    if(typeof renderPhrases === 'function') renderPhrases();
+    saveSettings();
+    updatePreview();
+  }
+  $('pickEn').addEventListener('click', function(){ setLastUsed('en'); setSpeaker('en'); });
+  $('pickJa').addEventListener('click', function(){ setLastUsed('ja'); setSpeaker('ja'); });
+
+  // ---------- LANGUAGES (two Settings dropdowns only) ----------
+  // The main screen never changes layout: each pill simply takes its side's
+  // selected language name/flag, and recording, translation, cleaning and
+  // speech all follow the LANGUAGE — not the side. The two sides must be
+  // different languages: if a change would make them the same, the OTHER
+  // dropdown is swapped to this side's previous language and a note shows.
+  function applyPartnerLangUI(){
+    var yi = youInfo(), pi = partnerInfo();
+    var anyJa = state.youLang==='ja' || state.partnerLang==='ja';
+    var ySel = $('youLangSelect'); if(ySel) ySel.value = state.youLang;
+    var pSel = $('partnerLangSelect'); if(pSel) pSel.value = state.partnerLang;
+    var ef = $('pickEnFlag'); if(ef) ef.textContent = yi.flag;
+    var es = $('pickEnSub'); if(es) es.textContent = 'Speak ' + yi.name + ' → ' + pi.name;
+    var jf = $('pickJaFlag'); if(jf) jf.textContent = pi.flag;
+    var jt = $('pickJaTitle'); if(jt) jt.textContent = state.partnerLang==='ja' ? 'Partner • 相手' : 'Partner';
+    var js = $('pickJaSub'); if(js) js.textContent = 'Speak ' + pi.name + ' → ' + yi.name;
+    var yv = $('yourVoiceSub'); if(yv) yv.textContent = 'Your voice — how your messages sound in ' + pi.name;
+    var pv = $('partnerVoiceSub'); if(pv) pv.textContent = 'Their voice — how their messages sound in ' + yi.name;
+    var pf = $('partnerVoiceFlag'); if(pf) pf.textContent = pi.flag;
+    var pt = $('partnerVoiceTitle'); if(pt) pt.textContent = state.partnerLang==='ja' ? 'Partner • 相手' : 'Partner';
+    // Japanese Tone applies whenever the OUTPUT is Japanese (either
+    // direction); disabled only when NEITHER side is Japanese.
+    var toneSec = $('toneSection');
+    if(toneSec) toneSec.classList.toggle('tone-disabled', !anyJa);
+    var toneNote = $('toneOffNote'); if(toneNote) toneNote.classList.toggle('show', !anyJa);
+    ['toneCasual','tonePolite','toneFormal'].forEach(function(id){ var b = $(id); if(b) b.disabled = !anyJa; });
+  }
+  function langToast(code, who){
+    if(code==='ceb') toast('🇵🇭 ' + who + ': Bisaya (Cebuano) — typing is most reliable');
+    else toast(langInfo(code).flag + ' ' + who + ': ' + langInfo(code).name);
+  }
+  function setYouLang(code){
+    if(LANG_CODES.indexOf(code)<0) return;
+    if(code===state.youLang){ applyPartnerLangUI(); return; }
+    stopListening();
+    var prevYou = state.youLang; var swapped = false;
+    state.youLang = code;
+    if(state.partnerLang === code){ state.partnerLang = prevYou; swapped = true; }
+    state.partnerVoiceURI = 'auto'; // partner's output language changed — exact voice starts on Auto
+    if(swapped) state.yourVoiceURI = 'auto';
+    var dn = $('langDiffNote'); if(dn) dn.classList.toggle('show', swapped);
+    applyPartnerLangUI();
+    refreshVoiceSelects();
+    setSpeaker(state.speaker); // refreshes pill labels, titles, placeholders, phrases
+    saveSettings();
+    if(swapped) toast('The two sides must be different languages — Partner swapped to ' + partnerName());
+    else langToast(code, 'You speak');
+  }
+  function setPartnerLang(code){
+    if(LANG_CODES.indexOf(code)<0) return;
+    if(code===state.partnerLang){ applyPartnerLangUI(); return; }
+    stopListening();
+    var prevPartner = state.partnerLang; var swapped = false;
+    state.partnerLang = code;
+    if(state.youLang === code){ state.youLang = prevPartner; swapped = true; }
+    state.yourVoiceURI = 'auto'; // your output language changed — exact voice starts on Auto
+    if(swapped) state.partnerVoiceURI = 'auto';
+    var dn = $('langDiffNote'); if(dn) dn.classList.toggle('show', swapped);
+    applyPartnerLangUI();
+    refreshVoiceSelects();
+    setSpeaker(state.speaker); // refreshes pill labels, titles, placeholders, phrases
+    saveSettings();
+    if(swapped) toast('The two sides must be different languages — You swapped to ' + youName());
+    else langToast(code, 'Partner speaks');
+  }
+  $('youLangSelect').addEventListener('change', function(){ setYouLang(this.value); });
+  $('partnerLangSelect').addEventListener('change', function(){ setPartnerLang(this.value); });
+
+  // ---------- REFRESH BUTTON (⟳ between the pills) ----------
+  // Refreshes the CONVERSATION only — it does NOT swap languages or sides.
+  // Tapping it clears ALL messages from the feed, clears the input box,
+  // stops any active recording, and stops any speech playback. Languages,
+  // settings, voices, and tone are left exactly as they are.
+  function clearConversation(){
+    closeLangMenu();
+    stopListening();
+    try{ if('speechSynthesis' in window) window.speechSynthesis.cancel(); }catch(e){}
+    // Clear all messages and show the empty state again
+    feed.innerHTML = '';
+    if(emptyState){ emptyState.style.display = ''; feed.appendChild(emptyState); }
+    // Clear any typed / dictated text and its preview
+    inputBox.value = '';
+    cleanPreview.classList.remove('show');
+    translateBtn.disabled = true;
+    statusEl.classList.remove('listening','status-error');
+    statusText.textContent = readyText();
+    if(latestBtn) latestBtn.hidden = true;
+    feed.scrollTop = 0;
+    if(typeof updateLangPills === 'function') updateLangPills();
+    toast('Conversation cleared');
+  }
+  $('swapBtn').addEventListener('click', clearConversation);
+
+  // ---------- 🌐 LANGUAGE MENU — TARGETS THE LAST-USED SIDE ----------
+  // There are NO per-pill Change tabs anymore. The 🌐 Language button
+  // (top-left) opens this one small menu, and it always changes the side
+  // the user used LAST: state.lastUsed ('en' = You/left pill, 'ja' =
+  // Partner/right pill). Tapping a pill to talk — or typing / translating
+  // from a side — marks that side as last-used (setLastUsed), and the
+  // last-used pill is highlighted so the user can see which side the 🌐
+  // menu will change. Choosing a language runs the same setYouLang /
+  // setPartnerLang used by the two Settings dropdowns, so the
+  // must-be-different collision rule (the other side swaps to this side's
+  // previous language, with note/toast), the Settings dropdown sync, and
+  // saving all apply identically.
+  function setLastUsed(side){
+    if(side!=='en' && side!=='ja') return;
+    if(state.lastUsed === side) return;
+    state.lastUsed = side;
+    if(typeof updateLangPills === 'function') updateLangPills();
+  }
+  function sideLabel(side){ return side==='en' ? 'You' : 'Partner'; }
+  var langMenuSide = null; // side the open menu will change ('en' | 'ja')
+  function closeLangMenu(){
+    var menu = $('langMenu'); if(menu) menu.hidden = true;
+    langMenuSide = null;
+    var lb = $('langBtn'); if(lb) lb.setAttribute('aria-expanded','false');
+  }
+  function openLangMenu(side){
+    var menu = $('langMenu'); if(!menu) return;
+    if(langMenuSide === side && !menu.hidden){ closeLangMenu(); return; }
+    langMenuSide = side;
+    var current = side==='en' ? state.youLang : state.partnerLang;
+    // Header names the side that will change, e.g.
+    // "Change language — Partner · Japanese side (last used)"
+    $('langMenuTitle').textContent = 'Change language — ' + sideLabel(side) + ' · ' + langInfo(current).name + ' side (last used)';
+    menu.classList.toggle('align-right', side==='ja');
+    var btns = menu.querySelectorAll('button[data-lang]');
+    for(var i=0;i<btns.length;i++){
+      var isCur = btns[i].getAttribute('data-lang') === current;
+      btns[i].classList.toggle('current', isCur);
+      btns[i].querySelector('.check').textContent = isCur ? '✓' : '';
+    }
+    menu.hidden = false;
+    var lb = $('langBtn'); if(lb) lb.setAttribute('aria-expanded','true');
+  }
+  $('langMenu').addEventListener('click', function(ev){
+    var b = ev.target;
+    while(b && b !== this && !(b.tagName==='BUTTON' && b.getAttribute('data-lang'))) b = b.parentNode;
+    if(!b || b === this) return;
+    var side = langMenuSide, code = b.getAttribute('data-lang');
+    if(!side || !code) return;
+    var prevTarget = side==='en' ? state.youLang : state.partnerLang;
+    var otherBefore = side==='en' ? state.partnerLang : state.youLang;
+    var willSwap = code !== prevTarget && code === otherBefore;
+    closeLangMenu();
+    if(side==='en') setYouLang(code); else setPartnerLang(code);
+    // Confirm exactly which side changed to what (overrides the setter's
+    // own toast with one message that names both, when a swap happened).
+    var info = langInfo(code);
+    if(code === prevTarget){
+      toast(info.flag + ' ' + sideLabel(side) + ' side is already ' + info.name);
+    } else if(willSwap){
+      var otherNow = side==='en' ? state.partnerLang : state.youLang;
+      toast(info.flag + ' ' + sideLabel(side) + ' side changed to ' + info.name + ' — ' + sideLabel(side==='en' ? 'ja' : 'en') + ' swapped to ' + langInfo(otherNow).name);
+    } else {
+      toast(info.flag + ' ' + sideLabel(side) + ' side changed to ' + info.name);
+    }
+  });
+  document.addEventListener('click', function(ev){
+    var menu = $('langMenu'); if(!menu || menu.hidden) return;
+    if(menu.contains(ev.target)) return;
+    if(ev.target && ev.target.closest && ev.target.closest('#langBtn')) return;
+    closeLangMenu();
+  });
+  document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape') closeLangMenu(); });
+
+  // ---------- 🌐 LANGUAGE BUTTON (top-left) ----------
+  // Opens the language menu for the LAST-USED side — the side of the pill
+  // tapped most recently (or the side typed / translated from). Locked
+  // while recording or translating, like the pills themselves. The full
+  // manual control stays in Settings (the two dropdowns).
+  $('langBtn').addEventListener('click', function(){
+    if(state.busy || pillRecording) return;
+    openLangMenu(state.lastUsed === 'ja' ? 'ja' : 'en');
+  });
+
+  // ---------- SIMPLE MODE: language pills + settings panel ----------
+  // Tapping a pill NEVER swaps or reverses languages by itself. Each pill
+  // always means its own side's language: tap once = start recording that
+  // language, tap again = stop and automatically clean + translate into the
+  // other language. Tapping a pill also marks that side as LAST USED.
+  // Languages change only deliberately: via the 🌐 Language button (which
+  // changes the last-used side) or the two Settings dropdowns — all stay
+  // in sync. The ⟳ button between the pills is NOT a language control:
+  // it refreshes / clears the conversation only.
+  var pillRecording = null; // 'en' | 'ja' | null — which pill is recording now
+  function updateLangPills(){
+    var en = $('pillEn'), ja = $('pillJa');
+    if(!en || !ja) return;
+    var rec = (typeof pillRecording !== 'undefined') ? pillRecording : null;
+    en.classList.toggle('active-en', state.speaker==='en' && rec!=='en');
+    ja.classList.toggle('active-ja', state.speaker==='ja' && rec!=='ja');
+    // Last-used highlight: the side the 🌐 Language button will change.
+    en.classList.toggle('last-used', state.lastUsed!=='ja');
+    ja.classList.toggle('last-used', state.lastUsed==='ja');
+    en.classList.toggle('recording', rec==='en');
+    ja.classList.toggle('recording', rec==='ja');
+    en.setAttribute('aria-pressed', rec==='en' ? 'true' : 'false');
+    ja.setAttribute('aria-pressed', rec==='ja' ? 'true' : 'false');
+    // Only one side can record at a time: the other pill is disabled while
+    // recording, and both are disabled while a translation is running.
+    en.disabled = state.busy || (rec && rec!=='en');
+    ja.disabled = state.busy || (rec && rec!=='ja');
+    // The 🌐 Language button locks while recording or translating (no
+    // language changes mid-sentence). The ⟳ refresh button locks only
+    // while a translation is running; it stays available while recording
+    // so tapping it can stop the recording and clear the conversation.
+    var langBtnEl = $('langBtn'), swapBtn = $('swapBtn');
+    if(langBtnEl) langBtnEl.disabled = state.busy || !!rec;
+    if(swapBtn) swapBtn.disabled = state.busy;
+    var yi = youInfo(), pi = partnerInfo(); var yn = yi.name, pn = pi.name;
+    var nameYou = $('pillEnName'); if(nameYou) nameYou.textContent = yi.flag + ' ' + yn;
+    var nameEl = $('pillJaName'); if(nameEl) nameEl.textContent = pi.flag + ' ' + pn;
+    $('pillEnSub').textContent = rec==='en' ? '● Listening… tap again to translate' : (rec==='ja' ? 'Please wait…' : (state.speaker==='en' ? 'You speak — tap to talk' : 'Tap to talk'));
+    $('pillJaSub').textContent = rec==='ja' ? '● Listening… tap again to translate' : (rec==='en' ? 'Please wait…' : (state.speaker==='ja' ? 'Partner speaks — tap to talk' : 'Tap to talk • ' + pi.native));
+    $('dirHint').innerHTML = rec==='en'
+      ? '🔴 <b>Listening in ' + yn + '…</b> Tap <b>' + yn + '</b> again to stop &amp; translate into ' + pn + '.'
+      : (rec==='ja'
+        ? '🔴 <b>Listening in ' + pn + '…</b> Tap <b>' + pn + '</b> again to stop &amp; translate into ' + yn + '.'
+        : 'Tap <b>' + yn + '</b> to talk — tap it again to stop &amp; translate into ' + pn + '. Tap <b>' + pn + '</b> the same way — it translates into ' + yn + '.');
+  }
+  function onPillTap(lang){
+    if(state.busy) return;
+    closeLangMenu();
+    setLastUsed(lang); // this tap makes this side the one 🌐 Language will change
+    if(pillRecording === lang){
+      // Second tap on the same pill: stop recording, then AUTOMATICALLY run
+      // the same clean + translate flow as "I'm Done". The words captured so
+      // far (including the interim text already in the box) are what translate.
+      stopListening();
+      if(inputBox.value.trim()){ onTranslate(); }
+      else { statusText.textContent = 'Nothing heard — tap the language again to retry, or type'; toast('🎤 Nothing was heard — try again, or type instead'); }
+      return;
+    }
+    if(pillRecording) return; // other side is recording (its pill is disabled anyway)
+    // First tap: this pill becomes the current speaker side, then recording starts.
+    setSpeaker(lang);
+    startListening(lang);
+  }
+  $('pillEn').addEventListener('click', function(){ onPillTap('en'); });
+  $('pillJa').addEventListener('click', function(){ onPillTap('ja'); });
+  $('settingsBtn').addEventListener('click', function(){
+    var panel = $('settingsPanel');
+    var opening = panel.hidden;
+    panel.hidden = !opening;
+    this.setAttribute('aria-expanded', opening ? 'true' : 'false');
+    this.textContent = opening ? '✕ Close settings' : '⚙ Settings';
+    if(opening) panel.scrollTop = 0;
+  });
+
+  // ---------- CLEAN MODE (UI shortcut beside Settings) ----------
+  // ON: main screen keeps only the English/Japanese pills (full text kept —
+  // name + sub-label like "Tap to talk" / the listening state, plus recording
+  // colour/pulse), the conversation translations, and the writing box with
+  // its mic + Translate controls. All direction hints, helper/status lines,
+  // empty-state instructions, hints, the clean-preview box, and each
+  // message's cleaned/raw sub-lines + badges are hidden by the
+  // body.clean-mode CSS above. OFF: everything returns as before.
+  // Clean mode is the DEFAULT: state starts with cleanMode:true and it is never
+  // saved, so every open/reload begins Clean ON. Turning it OFF here lasts only
+  // until the next open. The Settings panel itself is untouched.
+  function cleanPlaceholder(){
+    return langInfo(speakerLangCode(state.speaker)).cleanPh;
+  }
+  function fullPlaceholder(){
+    return langInfo(speakerLangCode(state.speaker)).placeholder;
+  }
+  function applyCleanMode(){
+    document.body.classList.toggle('clean-mode', !!state.cleanMode);
+    var btn = $('cleanModeBtn');
+    if(btn){ btn.classList.toggle('active', !!state.cleanMode); btn.setAttribute('aria-pressed', state.cleanMode ? 'true' : 'false'); }
+    inputBox.placeholder = state.cleanMode ? cleanPlaceholder() : fullPlaceholder();
+    if(!state.busy) translateBtn.textContent = state.cleanMode ? '✓ Translate' : '✓ I’m Done — Clean & Translate';
+    if(state.cleanMode) cleanPreview.classList.remove('show');
+  }
+  $('cleanModeBtn').addEventListener('click', function(){
+    state.cleanMode = !state.cleanMode;
+    saveSettings();
+    applyCleanMode();
+    toast(state.cleanMode ? 'Clean mode ON — instructions hidden' : 'Clean mode OFF — for this session only');
+  });
+
+  // Clean toggle
+  function updateCleanBanner(){
+    var h = document.querySelector('.clean-banner h2');
+    if(h) h.textContent = state.clean ? 'Smart Clean is ON — we translate the meaning, not the rambling' : 'Smart Clean is OFF — word-for-word mode';
+  }
+  $('cleanOn').addEventListener('click', function(){ state.clean=true; $('cleanOn').classList.add('active'); $('cleanOff').classList.remove('active'); saveSettings(); updateCleanBanner(); toast('✨ Smart Clean ON — meaning only'); updatePreview(); });
+  $('cleanOff').addEventListener('click', function(){ state.clean=false; $('cleanOn').classList.remove('active'); $('cleanOff').classList.add('active'); saveSettings(); updateCleanBanner(); toast('Smart Clean OFF — word-for-word mode'); updatePreview(); });
+
+  // Flip
+  $('flipBtn').addEventListener('click', function(){ state.flipped=!state.flipped; $('composerCard').classList.toggle('flip', state.flipped); toast(state.flipped ? 'Flipped for the person across from you' : 'Back to normal view'); });
+
+  // ---------- VOICE GENDER PICKERS ----------
+  function setVoice(side, gender){
+    if(side==='en'){
+      state.voiceEn = gender; state.yourVoiceURI = 'auto'; // gender changed — re-pick the best matching voice
+      $('voiceEnMale').classList.toggle('active', gender==='male');
+      $('voiceEnFemale').classList.toggle('active', gender==='female');
+      toast(gender==='male' ? '♂ Your voice: Male' : '♀ Your voice: Female');
+      refreshVoiceSelects();
+      saveSettings();
+      // Your messages are heard in the partner's language, so the sample is in
+      // that language — exactly how you will sound
+      speak(partnerInfo().sample, state.partnerLang, 'en');
+    } else {
+      state.voiceJa = gender; state.partnerVoiceURI = 'auto';
+      $('voiceJaMale').classList.toggle('active', gender==='male');
+      $('voiceJaFemale').classList.toggle('active', gender==='female');
+      toast(gender==='male' ? '♂ Partner voice: Male' : '♀ Partner voice: Female');
+      refreshVoiceSelects();
+      saveSettings();
+      // Partner messages are heard in YOUR language, so the sample is in it
+      speak(youInfo().sample, state.youLang, 'ja');
+    }
+  }
+  $('voiceEnMale').addEventListener('click', function(){ setVoice('en','male'); });
+  $('voiceEnFemale').addEventListener('click', function(){ setVoice('en','female'); });
+  $('voiceJaMale').addEventListener('click', function(){ setVoice('ja','male'); });
+  $('voiceJaFemale').addEventListener('click', function(){ setVoice('ja','female'); });
+
+  // ---------- JAPANESE TONE (politeness levels) ----------
+  // Japanese politeness lives in sentence endings: plain form (タメ口) can sound blunt or
+  // arrogant to strangers, です・ます (丁寧語) is the safe everyday level, and 敬語 adds
+  // extra respect. These rules convert common endings between the three levels.
+  var ICHIDAN = {'食べる':1,'見る':1,'寝る':1,'起きる':1,'教える':1,'忘れる':1,'開ける':1,'閉める':1,'出る':1,'借りる':1,'いる':1,'あげる':1,'くれる':1,'できる':1,'着る':1};
+  var VERB_POLITE = {'行く':'行きます','来る':'来ます','する':'します','食べる':'食べます','飲む':'飲みます','見る':'見ます','聞く':'聞きます','話す':'話します','買う':'買います','会う':'会います','知る':'知ります','分かる':'分かります','わかる':'わかります','思う':'思います','帰る':'帰ります','働く':'働きます','遊ぶ':'遊びます','泳ぐ':'泳ぎます','読む':'読みます','書く':'書きます','寝る':'寝ます','起きる':'起きます','教える':'教えます','忘れる':'忘れます','待つ':'待ちます','持つ':'持ちます','作る':'作ります','使う':'使います','手伝う':'手伝います','笑う':'笑います','泣く':'泣きます','怒る':'怒ります','座る':'座ります','立つ':'立ちます','歩く':'歩きます','走る':'走ります','止まる':'止まります','開ける':'開けます','閉める':'閉めます','出す':'出します','入る':'入ります','出る':'出ます','乗る':'乗ります','降りる':'降ります','貸す':'貸します','借りる':'借ります','払う':'払います','もらう':'もらいます','あげる':'あげます','くれる':'くれます','いる':'います','ある':'あります','なる':'なります','欲しい':'欲しいです','ほしい':'ほしいです'};
+  var VERB_KEYS = Object.keys(VERB_POLITE).sort(function(a,b){ return b.length-a.length; });
+  function plainPast(v){
+    if(v==='する') return 'した'; if(v==='来る') return '来た'; if(v==='行く') return '行った'; if(v==='ある') return 'あった';
+    if(ICHIDAN[v]) return v.slice(0,-1)+'た';
+    var last=v.slice(-1), stem=v.slice(0,-1);
+    if('うつる'.indexOf(last)>=0) return stem+'った';
+    if(last==='く') return stem+'いた';
+    if(last==='ぐ') return stem+'いだ';
+    if(last==='す') return stem+'した';
+    if('ぬぶむ'.indexOf(last)>=0) return stem+'んだ';
+    return v;
+  }
+  function plainNeg(v){
+    if(v==='する') return 'しない'; if(v==='来る') return '来ない'; if(v==='ある') return 'ない';
+    if(ICHIDAN[v]) return v.slice(0,-1)+'ない';
+    var map={'う':'わない','く':'かない','ぐ':'がない','す':'さない','つ':'たない','ぬ':'なない','ぶ':'ばない','む':'まない','る':'らない'};
+    var last=v.slice(-1); return v.slice(0,-1)+(map[last]||'ない');
+  }
+  function toPoliteSent(s){
+    if(!s) return s;
+    if(s==='ありがとう') return 'ありがとうございます';
+    if(/(です|ます|ました|ません|でした|ください|ございます)$/.test(s)) return s; // already polite
+    if(/である$/.test(s)) return s.replace(/である$/,'です');
+    if(/ではなかった$/.test(s)) return s.replace(/ではなかった$/,'ではありませんでした');
+    if(/じゃなかった$/.test(s)) return s.replace(/じゃなかった$/,'じゃありませんでした');
+    if(/ではない$/.test(s)) return s.replace(/ではない$/,'ではありません');
+    if(/じゃない$/.test(s)) return s.replace(/じゃない$/,'じゃありません');
+    if(/だった$/.test(s)) return s.replace(/だった$/,'でした'); // plain copula past: 学生だった → 学生でした
+    var i, v, p;
+    // NOTE: length checks use >= so a sentence that is JUST the verb (行った / 行かない /
+    // 行かなかった) converts too, not only verbs at the end of a longer sentence.
+    for(i=0;i<VERB_KEYS.length;i++){ v=VERB_KEYS[i]; p=VERB_POLITE[v];
+      var np = plainNeg(v).replace(/ない$/,'なかった');
+      if(s.length>=np.length && s.slice(-np.length)===np) return s.slice(0, s.length-np.length) + p.replace(/ます$/,'ませんでした');
+    }
+    for(i=0;i<VERB_KEYS.length;i++){ v=VERB_KEYS[i]; p=VERB_POLITE[v];
+      var pp = plainPast(v);
+      if(s.length>=pp.length && s.slice(-pp.length)===pp && !/(ました|でした)$/.test(s)) return s.slice(0, s.length-pp.length) + p.replace(/ます$/,'ました');
+    }
+    for(i=0;i<VERB_KEYS.length;i++){ v=VERB_KEYS[i]; p=VERB_POLITE[v];
+      var ng = plainNeg(v);
+      if(s.length>=ng.length && s.slice(-ng.length)===ng) return s.slice(0, s.length-ng.length) + p.replace(/ます$/,'ません');
+    }
+    for(i=0;i<VERB_KEYS.length;i++){ v=VERB_KEYS[i]; p=VERB_POLITE[v];
+      if(s.slice(-v.length)===v) return s.slice(0,-v.length) + p;
+    }
+    if(/かった$/.test(s)) return s+'です';
+    if(/ない$/.test(s)) return s+'です';
+    if(/たい$/.test(s)) return s+'です';
+    if(/だ$/.test(s)) return s.slice(0,-1)+'です';
+    if(/い$/.test(s)) return s+'です';
+    return s;
+  }
+  function toCasualSent(s){
+    if(!s) return s;
+    if(/ありがとうございます$/.test(s)) return s.replace(/ありがとうございます$/,'ありがとう');
+    if(/でございます$/.test(s)){ var bg=s.slice(0,-5); return /い$/.test(bg) ? bg : bg+'だ'; }
+    var i, v, p;
+    for(i=0;i<VERB_KEYS.length;i++){ v=VERB_KEYS[i]; p=VERB_POLITE[v];
+      var np2 = p.replace(/ます$/,'ませんでした');
+      if(s.slice(-np2.length)===np2) return s.slice(0,-np2.length) + plainNeg(v).replace(/ない$/,'なかった');
+    }
+    for(i=0;i<VERB_KEYS.length;i++){ v=VERB_KEYS[i]; p=VERB_POLITE[v];
+      var pp2 = p.replace(/ます$/,'ました');
+      if(s.slice(-pp2.length)===pp2) return s.slice(0,-pp2.length) + plainPast(v);
+    }
+    for(i=0;i<VERB_KEYS.length;i++){ v=VERB_KEYS[i]; p=VERB_POLITE[v];
+      var ng2 = p.replace(/ます$/,'ません');
+      if(s.slice(-ng2.length)===ng2) return s.slice(0,-ng2.length) + plainNeg(v);
+    }
+    for(i=0;i<VERB_KEYS.length;i++){ v=VERB_KEYS[i]; p=VERB_POLITE[v];
+      if(s.slice(-p.length)===p) return s.slice(0,-p.length) + v;
+    }
+    if(/ではありません$/.test(s)) return s.replace(/ではありません$/,'ではない');
+    if(/じゃありません$/.test(s)) return s.replace(/じゃありません$/,'じゃない');
+    if(/ありません$/.test(s)) return s.replace(/ありません$/,'ない');
+    if(/でした$/.test(s)) return s.replace(/でした$/,'だった');
+    if(/ないです$/.test(s)) return s.slice(0,-2);
+    if(/です$/.test(s)){ var b=s.slice(0,-2); if(/い$/.test(b)) return b; if(/かった$/.test(b)) return b; return b+'だ'; }
+    return s;
+  }
+  function toFormalSent(s){
+    s = toPoliteSent(s);
+    if(/てください$/.test(s)) return s.replace(/てください$/,'ていただけますでしょうか');
+    if(/でください$/.test(s)) return s.replace(/でください$/,'でいただけますでしょうか');
+    if(/ください$/.test(s)) return s.replace(/ください$/,'いただけますでしょうか');
+    // Formal (丁重語) upgrades so Formal is audibly distinct from Polite, not identical:
+    if(/ありません$/.test(s)) return s.replace(/ありません$/,'ございません'); // あります→ございます family
+    if(/あります$/.test(s)) return s.replace(/あります$/,'ございます');
+    if(/ないです$/.test(s)) return s.replace(/ないです$/,'ございません');
+    if(/いです$/.test(s)) return s.slice(0,-3) + 'うございます'; // 高いです → 高うございます (classical polite adjective form)
+    if(/です$/.test(s)){ var b=s.slice(0,-2); if(!/い$/.test(b)) return b+'でございます'; }
+    return s;
+  }
+  function applyToneJa(text, tone){
+    if(!text) return text;
+    var fn = tone==='casual' ? toCasualSent : (tone==='formal' ? toFormalSent : toPoliteSent);
+    var parts = text.match(/[^。！？]+[。！？]*/g) || [text];
+    return parts.map(function(p){
+      var m = p.match(/^([\s\S]*?)([。！？]*)$/); if(!m) return p;
+      var body = m[1].replace(/^\s+|\s+$/g,''); if(!body) return p;
+      // Question particle か: strip it BEFORE converting (ending rules anchor on the verb),
+      // then re-attach for Polite/Formal (行きますか / 行きますか). Casual questions use
+      // plain form + rising intonation, so か is dropped there (punctuation ？ is kept).
+      var hadKa = /か$/.test(body);
+      if(hadKa) body = body.slice(0,-1);
+      if(!body) return p;
+      var converted = fn(body);
+      if(hadKa && tone!=='casual') converted += 'か';
+      return converted + m[2];
+    }).join('');
+  }
+  function setTone(t){
+    state.tone = t;
+    $('toneCasual').classList.toggle('active', t==='casual');
+    $('tonePolite').classList.toggle('active', t==='polite');
+    $('toneFormal').classList.toggle('active', t==='formal');
+    saveSettings();
+    toast(t==='casual' ? '😎 Tone: Casual・タメ口 — close friends only' : (t==='formal' ? '🎩 Tone: Formal・敬語 — extra respect' : '🎩 Tone: Polite・丁寧 — safe & respectful'));
+  }
+  $('toneCasual').addEventListener('click', function(){ setTone('casual'); });
+  $('tonePolite').addEventListener('click', function(){ setTone('polite'); });
+  $('toneFormal').addEventListener('click', function(){ setTone('formal'); });
+
+  // ---------- TRANSLATION ----------
+  function splitChunks(text, max){
+    if(text.length<=max) return [text];
+    var sents = text.match(/[^.!?。！？]+[.!?。！？]*/g) || [text]; var chunks=[], cur='';
+    sents.forEach(function(s){ if((cur+s).length>max && cur){ chunks.push(cur); cur=s; } else cur+=s; });
+    if(cur) chunks.push(cur); return chunks;
+  }
+  async function translateChunk(text, from, to){
+    // Primary: MyMemory (CORS-enabled, free)
+    try{
+      var url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + encodeURIComponent(from+'|'+to);
+      var r = await fetch(url); var j = await r.json();
+      if(j && j.responseData && j.responseData.translatedText && !/QUERY LENGTH LIMIT|INVALID/i.test(j.responseData.translatedText)) return j.responseData.translatedText;
+    }catch(e){}
+    // Fallback: Google gtx endpoint
+    var url2 = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + from + '&tl=' + to + '&dt=t&q=' + encodeURIComponent(text);
+    var r2 = await fetch(url2); var j2 = await r2.json();
+    return j2[0].map(function(x){ return x[0]; }).join('');
+  }
+  async function translateText(text, from, to){
+    var chunks = splitChunks(text, 420); var out=[];
+    for(var i=0;i<chunks.length;i++){ out.push(await translateChunk(chunks[i], from, to)); }
+    return out.join(' ');
+  }
+
+  // Offline fallback for the built-in quick phrases / common lines if network fails
+  var OFFLINE = {
+    'I want to go to the station, please.':'駅に行きたいです。','Thank you very much.':'ありがとうございます。','Excuse me, where is the bathroom?':'すみません、トイレはどこですか？','How much is this?':'これはいくらですか？','Please speak slowly.':'ゆっくり話してください。','Nice to meet you.':'はじめまして。よろしくお願いします。',
+    '駅に行きたいです。':'I want to go to the station, please.','ありがとうございます。':'Thank you very much.','すみません、トイレはどこですか？':'Excuse me, where is the bathroom?','これはいくらですか？':'How much is this?','ゆっくり話してください。':'Please speak slowly.'
+  };
+
+  // Known voice-name hints used to guess a voice's gender (device voice lists rarely label it).
+  // 'female' must be checked before 'male' — the word "female" contains "male".
+  var FEMALE_HINTS = ['zira','samantha','victoria','karen','moira','fiona','serena','tessa','allison','ava','susan','catherine','joanna','salli','kimberly','amy','emma','aria','jenny','michelle','haruka','ayumi','kyoko','nanami','sakura','yuka','akari','hana','yui','misaki','sayaka','aika','o-ren','google us english','google 日本語'];
+  var MALE_HINTS = ['david','daniel','alex','tom','arthur','brian','matthew','justin','joey','ryan','christopher','ichiro','otoya','keita','takumi','daichi','hiroshi','naoki','guy','eric','roger','steffan','davis','tony','jason','brandon','aaron','george','james','richard','mark','google uk english male'];
+  // Names that mark a modern, natural-sounding (neural) voice — these sound human, not robotic
+  var NATURAL_HINTS = ['natural','neural','premium','enhanced','google','wavenet','studio','siri'];
+  // Old novelty / robotic voices to avoid unless nothing else exists
+  var ROBOTIC_HINTS = ['espeak','albert','bad news','bells','boing','bubbles','cellos','deranged','good news','hysterical','pipe organ','trinoids','whisper','zarvox','fred','junior','ralph','kathy','compact'];
+  function guessGender(name){
+    var n = (name||'').toLowerCase();
+    if(n.indexOf('female')>=0) return 'female';
+    if(n.indexOf(' male')>=0 || n.indexOf('(male)')>=0) return 'male';
+    var i;
+    for(i=0;i<FEMALE_HINTS.length;i++){ if(n.indexOf(FEMALE_HINTS[i])>=0) return 'female'; }
+    for(i=0;i<MALE_HINTS.length;i++){ if(n.indexOf(MALE_HINTS[i])>=0) return 'male'; }
+    return null;
+  }
+  function scoreVoice(v, langCode, gender){
+    var n = (v.name||'').toLowerCase(); var s = 0; var i;
+    var g = guessGender(v.name);
+    if(g){ s += (g===gender) ? 60 : -45; } // a real matching voice beats everything else
+    for(i=0;i<NATURAL_HINTS.length;i++){ if(n.indexOf(NATURAL_HINTS[i])>=0) s += 18; }
+    for(i=0;i<ROBOTIC_HINTS.length;i++){ if(n.indexOf(ROBOTIC_HINTS[i])>=0) s -= 35; }
+    var vl = (v.lang||'').toLowerCase().replace('_','-');
+    if(vl===langCode.toLowerCase()) s += 15; else if(vl.indexOf(langCode.slice(0,2).toLowerCase())===0) s += 5;
+    if(v.default) s += 3;
+    return s;
+  }
+  function voicePool(langCode){
+    var voices = window.speechSynthesis.getVoices();
+    var prefix = langCode.slice(0,2).toLowerCase();
+    return voices.filter(function(x){ return x.lang && x.lang.toLowerCase().replace('_','-').indexOf(prefix)===0; });
+  }
+  // Owner's chosen default voices (from his device, confirmed by screenshot):
+  //  - You side -> Japanese output: Male, ja-JP, "ja-jp-x-jac-network"
+  //  - Partner side -> English output: Female, en-US, "en-us-x-tpf-network"
+  // These apply ONLY in those original cases (that side + that output
+  // language + that gender). Every other language output uses Auto
+  // most-natural matching by language + that side's gender. They are
+  // PREFERENCES, not requirements: used only when the device actually
+  // offers a voice with that name/URI, else pickVoice falls back to Auto.
+  function preferredVoiceName(langCode, gender, speakerSide){
+    var prefix = (langCode||'').slice(0,2).toLowerCase();
+    if(speakerSide==='en' && prefix==='ja' && gender==='male') return 'ja-jp-x-jac-network';
+    if(speakerSide==='ja' && prefix==='en' && gender==='female') return 'en-us-x-tpf-network';
+    return null;
+  }
+  function findVoiceByName(pool, name){
+    if(!name) return null;
+    var want = String(name).toLowerCase();
+    for(var i=0;i<pool.length;i++){
+      if((pool[i].name||'').toLowerCase()===want) return pool[i];
+      if((pool[i].voiceURI||'').toLowerCase()===want) return pool[i];
+    }
+    return null;
+  }
+  function pickVoice(langCode, gender, chosenURI, speakerSide){
+    var pool = voicePool(langCode);
+    if(!pool.length) return null;
+    if(chosenURI && chosenURI!=='auto'){
+      for(var i=0;i<pool.length;i++){ if(pool[i].voiceURI===chosenURI) return pool[i]; }
+      var byName = findVoiceByName(pool, chosenURI);
+      if(byName) return byName;
+      // Saved exact voice not on this device — fall through to preferred/Auto instead of failing
+    }
+    // No usable saved exact voice (first run / Auto / saved voice absent on
+    // this device): prefer the owner's chosen default, but ONLY in its
+    // original case (side + output language + gender); otherwise Auto.
+    var prefName = preferredVoiceName(langCode, gender, speakerSide);
+    if(prefName){
+      var pref = findVoiceByName(pool, prefName);
+      if(pref) return pref;
+    }
+    var sorted = pool.slice().sort(function(a,b){ return scoreVoice(b, langCode, gender) - scoreVoice(a, langCode, gender); });
+    return sorted[0];
+  }
+  function speak(text, lang, speaker){
+    try{
+      if(!('speechSynthesis' in window)){ toast('Voice playback not supported in this browser'); return; }
+      window.speechSynthesis.cancel();
+      var gender = speaker==='ja' ? state.voiceJa : state.voiceEn;
+      var chosen = speaker==='ja' ? state.partnerVoiceURI : state.yourVoiceURI;
+      // lang is an actual language code ('en' | 'ja' | 'tl' | 'ceb'); if no
+      // matching voice exists on this device (common for Bisaya), pickVoice
+      // returns the best/any match or null, and the utterance still speaks
+      // with the device default voice — it never fails silently.
+      var langCode = bcpFor(lang);
+      var v = pickVoice(langCode, gender, chosen, speaker);
+      // Speak sentence by sentence: long single utterances are where device voices
+      // sound flattest and most robotic, and some browsers garble them.
+      // Pitch stays at 1.0 — a real voice at its natural pitch. The old pitch-shift
+      // "fake male/female" fallback (0.75 / 1.25) is gone: it was the robotic sound.
+      var chunks = splitChunks(text, 160);
+      chunks.forEach(function(c){
+        if(!c.trim()) return;
+        var u = new SpeechSynthesisUtterance(c);
+        u.lang = langCode; u.rate = 1; u.pitch = 1;
+        if(v) u.voice = v;
+        window.speechSynthesis.speak(u);
+      });
+    }catch(e){ toast('Could not play voice'); }
+  }
+  // Populate the exact-voice dropdowns from the device's real voice list, best match first
+  function fillVoiceSelect(sel, langCode, gender, chosenURI, speakerSide){
+    if(!sel) return;
+    var pool = voicePool(langCode).slice().sort(function(a,b){ return scoreVoice(b, langCode, gender) - scoreVoice(a, langCode, gender); });
+    var prefName = preferredVoiceName(langCode, gender, speakerSide);
+    var prefVoice = prefName ? findVoiceByName(pool, prefName) : null;
+    sel.innerHTML = '';
+    var auto = document.createElement('option'); auto.value = 'auto'; auto.textContent = prefVoice ? 'Auto — your default (' + prefVoice.name + ')' : 'Auto — most natural voice'; sel.appendChild(auto);
+    pool.forEach(function(v){
+      var o = document.createElement('option'); o.value = v.voiceURI;
+      var g = guessGender(v.name);
+      var isPref = prefVoice && (v.voiceURI===prefVoice.voiceURI || (v.name||'').toLowerCase()===prefName);
+      o.textContent = v.name + (g==='male' ? ' • Male' : (g==='female' ? ' • Female' : '')) + (isPref ? ' • Default' : '');
+      sel.appendChild(o);
+    });
+    if(chosenURI && chosenURI!=='auto'){
+      // Honour a saved exact choice if this device has it (by URI or by name);
+      // if it is missing on this device, show the preferred default / Auto instead of a blank.
+      var saved = null;
+      pool.forEach(function(v){ if(v.voiceURI===chosenURI) saved = v; });
+      if(!saved) saved = findVoiceByName(pool, chosenURI);
+      sel.value = saved ? saved.voiceURI : (prefVoice ? prefVoice.voiceURI : 'auto');
+      // If the saved voice is absent, keep state on 'auto' behaviour for speech
+      // (pickVoice already falls back); the dropdown showing the default makes
+      // what will actually be spoken visible to the user.
+      if(!saved && prefVoice){
+        // Display-only: do not overwrite the saved value here; pickVoice's
+        // preferred-then-Auto fallback decides speech. Keep select on pref
+        // so the user sees their default will be used.
+      }
+    } else {
+      // No saved exact voice: show the owner's default when available, else Auto.
+      sel.value = prefVoice ? prefVoice.voiceURI : 'auto';
+    }
+  }
+  function refreshVoiceSelects(){
+    if(!('speechSynthesis' in window)) return;
+    // Your messages are SPOKEN in the partner's language; the partner's
+    // messages are spoken in YOUR language — each dropdown lists voices for
+    // its side's OUTPUT language.
+    fillVoiceSelect($('yourVoiceSelect'), partnerInfo().bcp, state.voiceEn, state.yourVoiceURI, 'en');
+    fillVoiceSelect($('partnerVoiceSelect'), youInfo().bcp, state.voiceJa, state.partnerVoiceURI, 'ja');
+  }
+  $('yourVoiceSelect').addEventListener('change', function(){ state.yourVoiceURI = this.value; saveSettings(); speak(partnerInfo().sample, state.partnerLang, 'en'); });
+  $('partnerVoiceSelect').addEventListener('change', function(){ state.partnerVoiceURI = this.value; saveSettings(); speak(youInfo().sample, state.youLang, 'ja'); });
+  $('yourVoicePreview').addEventListener('click', function(){ speak(partnerInfo().sample, state.partnerLang, 'en'); });
+  $('partnerVoicePreview').addEventListener('click', function(){ speak(youInfo().sample, state.youLang, 'ja'); });
+
+  function addMessage(speaker, raw, cleaned, translation, wasCleaned, tone, opts){
+    opts = opts || {};
+    if(emptyState) emptyState.style.display='none';
+    var isEn = speaker==='en'; // side id: 'en' = YOU side, 'ja' = PARTNER side
+    var div = document.createElement('div'); div.className = 'msg ' + (isEn?'en':'ja') + (opts.isError ? ' error' : '');
+    if(opts.isError) div.setAttribute('role','alert');
+    var yi = youInfo(), pi = partnerInfo();
+    var srcLang = speakerLangCode(speaker);
+    var targetLang = otherLangCode(speaker);
+    var who = opts.isError ? '⚠️ Translation failed' : (isEn ? yi.flag + ' You → ' + pi.flag + ' ' + pi.name : pi.flag + ' Partner → ' + yi.flag + ' ' + yi.name);
+    div.innerHTML = '';
+    var head = document.createElement('div'); head.className='msg-head';
+    var whoEl = document.createElement('span'); whoEl.className='who '+(isEn?'en':'ja'); whoEl.textContent = who;
+    head.appendChild(whoEl);
+    // Error cards get NO listen/copy buttons and are never spoken — an error string
+    // is not a translation and must never be treated as one.
+    if(!opts.isError){
+      var acts = document.createElement('div'); acts.className='msg-actions';
+      var speakBtn = document.createElement('button'); speakBtn.className='icon-btn'; speakBtn.textContent='🔊'; speakBtn.setAttribute('aria-label','Listen to translation');
+      speakBtn.addEventListener('click', function(){ speak(translation, targetLang, speaker); });
+      var copyBtn = document.createElement('button'); copyBtn.className='icon-btn'; copyBtn.textContent='📋'; copyBtn.setAttribute('aria-label','Copy translation');
+      copyBtn.addEventListener('click', function(){ if(navigator.clipboard) navigator.clipboard.writeText(translation); toast('Translation copied'); });
+      acts.appendChild(speakBtn); acts.appendChild(copyBtn); head.appendChild(acts);
+    }
+    div.appendChild(head);
+
+    var tr = document.createElement('div'); tr.className='translation'; tr.textContent = translation; tr.setAttribute('lang', targetLang); div.appendChild(tr);
+
+    if(!opts.isError && targetLang==='ja' && tone){
+      var tb = document.createElement('span'); tb.className='badge';
+      tb.textContent = tone==='formal' ? '🎩 Tone: Formal・敬語 (extra respect)' : (tone==='casual' ? '😎 Tone: Casual・タメ口 (plain form)' : '🎩 Tone: Polite・丁寧 (respectful)');
+      div.appendChild(tb);
+    }
+
+    if(wasCleaned){
+      // Badge follows the SOURCE LANGUAGE, not the side: English = full
+      // clean; Japanese / Tagalog / Bisaya = light clean only.
+      var fullClean = srcLang==='en';
+      var badge = document.createElement('span'); badge.className='badge'; badge.textContent = fullClean ? '✨ Smart Cleaned — meaning only' : '✨ Light cleaned — softeners & nuance kept'; div.appendChild(badge);
+      var cl = document.createElement('div'); cl.className='cleaned';
+      var lab = document.createElement('label'); lab.textContent = fullClean ? 'Cleaned original (English)' : 'Light-cleaned original (' + langInfo(srcLang).name + ')'; cl.appendChild(lab);
+      var p = document.createElement('p'); p.textContent = cleaned; cl.appendChild(p); div.appendChild(cl);
+    }
+    var rawDiv = document.createElement('div'); rawDiv.className='raw';
+    var rlab = document.createElement('label'); rlab.textContent = wasCleaned ? 'Raw words as spoken / typed' : 'Original'; rawDiv.appendChild(rlab);
+    var rp = document.createElement('p'); rp.textContent = raw; rawDiv.appendChild(rp); div.appendChild(rawDiv);
+
+    feed.appendChild(div);
+    scrollFeedToBottom(false);
+    if(!opts.isError) speak(translation, targetLang, speaker);
+  }
+
+  // ---------- FEED SCROLL (newest at the bottom, like a chat app) ----------
+  var latestBtn = $('latestBtn');
+  function feedDistanceFromBottom(){ return feed.scrollHeight - feed.scrollTop - feed.clientHeight; }
+  function updateLatestBtn(){ if(latestBtn) latestBtn.hidden = feedDistanceFromBottom() <= 80; }
+  function scrollFeedToBottom(smooth){
+    // Wait a frame so the new message has laid out before measuring height
+    requestAnimationFrame(function(){
+      try{ feed.scrollTo({ top: feed.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }); }catch(e){ feed.scrollTop = feed.scrollHeight; }
+      updateLatestBtn();
+    });
+  }
+  if(feed) feed.addEventListener('scroll', updateLatestBtn, { passive:true });
+  if(latestBtn) latestBtn.addEventListener('click', function(){ scrollFeedToBottom(true); setTimeout(function(){ try{ inputBox.focus({ preventScroll:true }); }catch(e){ inputBox.focus(); } }, 250); });
+
+  async function onTranslate(){
+    var raw = inputBox.value.trim(); if(!raw || state.busy) return;
+    // Stop the mic FIRST and invalidate the live session, so no late recognition
+    // result can refill the box after it is cleared below.
+    stopListening();
+    var speaker = state.speaker; setLastUsed(speaker); // translating from this side marks it last-used
+    var from = speakerLangCode(speaker), to = otherLangCode(speaker);
+    var cleanedObj = doClean(raw, from); var cleaned = cleanedObj.text;
+    state.busy = true; translateBtn.disabled = true; translateBtn.textContent = state.cleanMode ? '⏳ Translating…' : '⏳ Cleaning & translating…'; statusText.textContent='Translating the cleaned meaning…'; statusEl.classList.remove('status-error'); if(typeof updateLangPills === 'function') updateLangPills();
+    try{
+      var translation;
+      try{ translation = await translateText(cleaned, from, to); }
+      catch(e){ translation = ((from==='en'&&to==='ja')||(from==='ja'&&to==='en')) ? (OFFLINE[cleaned] || null) : null; if(!translation) throw e; }
+      if(!translation || !translation.trim()) throw new Error('empty');
+      var finalText = translation.trim();
+      if(to==='ja') finalText = applyToneJa(finalText, state.tone); // politeness applies whenever the OUTPUT is Japanese, either direction
+      addMessage(speaker, raw, cleaned, finalText, state.clean && (cleaned!==raw), to==='ja' ? state.tone : null);
+      inputBox.value=''; cleanPreview.classList.remove('show'); statusText.textContent = readyText(); toast('✓ Translated — tap 🔊 to hear it again');
+    }catch(e){
+      // Failure path: render a visually distinct ERROR card. The error string is never
+      // passed as a translation — addMessage is told isError, so it gets no 🔊/📋
+      // buttons and is never spoken. The user's cleaned text stays visible on the card
+      // AND in the input box (not cleared), so they can retry with one tap.
+      addMessage(speaker, raw, cleaned, 'Could not translate right now — check your internet connection, then tap “I’m Done” to try again. Your words are kept in the box above.', state.clean && (cleaned!==raw), null, { isError:true });
+      statusText.textContent='Translation failed — check internet, then try again';
+      statusEl.classList.add('status-error');
+      toast('⚠️ Translation failed — your text is still in the box, tap “I’m Done” to retry');
+    }finally{
+      state.busy=false; translateBtn.disabled = !inputBox.value.trim(); translateBtn.textContent = state.cleanMode ? '✓ Translate' : '✓ I’m Done — Clean & Translate'; if(typeof updateLangPills === 'function') updateLangPills();
+    }
+  }
+  translateBtn.addEventListener('click', onTranslate);
+  $('clearBtn').addEventListener('click', function(){ stopListening(); inputBox.value=''; cleanPreview.classList.remove('show'); translateBtn.disabled=true; inputBox.focus(); });
+  $('clearAllBtn').addEventListener('click', function(){ clearConversation(); });
+
+  // ---------- VOICE INPUT (never auto-sends) ----------
+  // Session guard: every start increments recogSession and captures its own id.
+  // stopListening() bumps the counter, so any onresult/onend/onerror that fires
+  // late from a stopped session sees a stale id and returns WITHOUT touching the
+  // input box — this is what stops the mic refilling text after "I'm Done".
+  var recognition=null, listening=false, baseText='', recogSession=0;
+  function stopListening(){
+    recogSession++; // invalidate the live session FIRST — late events become no-ops
+    listening=false;
+    pillRecording=null;
+    micBtn.classList.remove('recording'); micBtn.textContent='🎤';
+    if(recognition){ try{ recognition.abort(); }catch(e){ try{ recognition.stop(); }catch(e2){} } recognition=null; }
+    if(statusText.textContent.indexOf('Listening')===0) statusText.textContent = readyText();
+    statusEl.classList.remove('listening');
+    if(typeof updateLangPills === 'function') updateLangPills();
+  }
+  function startListening(forLang){
+    var lang = (forLang==='en' || forLang==='ja') ? forLang : state.speaker;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SR){ toast('🎤 Voice not supported here — typing works the same'); $('micNote').textContent='Voice recognition isn’t available in this browser (try Chrome). Typing + Smart Clean + Translate works fully.'; statusText.textContent='Voice not available here — type instead, then tap “I’m Done”'; return; }
+    if(listening){ stopListening(); return; }
+    baseText = inputBox.value ? inputBox.value.replace(/\s+$/,'') + ' ' : '';
+    var mySession = ++recogSession;
+    var rec = new SR(); recognition = rec;
+    var srcCode = speakerLangCode(lang); // recognition follows the tapped pill's LANGUAGE
+    rec.continuous = true; rec.interimResults = true; rec.lang = bcpFor(srcCode);
+    rec.onresult = function(ev){
+      if(mySession !== recogSession || !listening) return; // stale session — ignore completely
+      var interim='', finalStr='';
+      for(var i=ev.resultIndex;i<ev.results.length;i++){ if(ev.results[i].isFinal) finalStr += ev.results[i][0].transcript; else interim += ev.results[i][0].transcript; }
+      if(finalStr) baseText += finalStr + (srcCode==='ja' ? '' : ' '); // Japanese needs no spaces between results
+      inputBox.value = baseText + interim;
+      translateBtn.disabled = !inputBox.value.trim();
+      // No translation while talking — translation runs on the pill's second
+      // tap (or when the user taps "I'm Done").
+      clearTimeout(previewTimer); previewTimer=setTimeout(updatePreview, 400);
+    };
+    rec.onerror = function(ev){ if(mySession !== recogSession) return; if(ev.error!=='aborted') toast('Mic: ' + ev.error + ' — you can keep typing'); stopListening(); };
+    rec.onend = function(){ if(mySession !== recogSession || !listening) return; try{ rec.start(); }catch(e){ stopListening(); } };
+    try{ rec.start(); listening=true; pillRecording=lang; micBtn.classList.add('recording'); micBtn.textContent='⏹️'; statusEl.classList.add('listening'); var recName = langInfo(srcCode).name; statusText.textContent = srcCode==='ja' ? 'Listening… 話してください — tap Japanese again to translate' : 'Listening… keep talking — tap ' + recName + ' again to translate'; if(typeof updateLangPills === 'function') updateLangPills(); toast('🎤 Listening in ' + recName + ' — tap ' + recName + ' again to translate'); }catch(e){ pillRecording=null; if(typeof updateLangPills === 'function') updateLangPills(); toast('Could not start mic'); }
+  }
+  // Bottom mic button keeps its old simple toggle for the CURRENT side:
+  // tap to start, tap again to stop and review before translating.
+  micBtn.addEventListener('click', function(){ setLastUsed(state.speaker); if(listening){ stopListening(); } else { startListening(state.speaker); } });
+
+  // ---------- QUICK PHRASES ----------
+  var phrases = [
+    {en:'Nice to meet you.', ja:'はじめまして。よろしくお願いします。', show:'Nice to meet you'},
+    {en:'Thank you very much.', ja:'ありがとうございます。', show:'Thank you very much'},
+    {en:'Excuse me, where is the bathroom?', ja:'すみません、トイレはどこですか？', show:'Where is the bathroom?'},
+    {en:'How much is this?', ja:'これはいくらですか？', show:'How much is this?'},
+    {en:'Please speak slowly.', ja:'ゆっくり話してください。', show:'Please speak slowly'},
+    {en:'I want to go to the station, please.', ja:'駅に行きたいです。', show:'I want to go to the station'}
+  ];
+  var phWrap = $('phrases');
+  var phraseBtns = [];
+  phrases.forEach(function(p){
+    var b = document.createElement('button'); b.className='phrase';
+    var main = document.createElement('span'); main.textContent = p.show;
+    var sm = document.createElement('small');
+    b.appendChild(main); b.appendChild(sm);
+    b.addEventListener('click', function(){
+      stopListening();
+      $('settingsPanel').hidden = true; $('settingsBtn').textContent = '⚙ Settings'; $('settingsBtn').setAttribute('aria-expanded','false');
+      var pairIsEnJa = (state.youLang==='en' && state.partnerLang==='ja') || (state.youLang==='ja' && state.partnerLang==='en');
+      if(!pairIsEnJa){
+        // Built-in phrases exist in English (and Japanese) only: speak from
+        // whichever side matches a known phrase language and run the normal
+        // translate flow, so the phrase comes out in the OTHER side's
+        // selected language — whatever pair is chosen.
+        var side = null, text = null;
+        if(state.youLang==='en'){ side='en'; text=p.en; } else if(state.partnerLang==='en'){ side='ja'; text=p.en; }
+        else if(state.youLang==='ja'){ side='en'; text=p.ja; } else if(state.partnerLang==='ja'){ side='ja'; text=p.ja; }
+        else { side='en'; text=p.en; }
+        setLastUsed(side); setSpeaker(side); inputBox.value = text; translateBtn.disabled=false; updatePreview();
+        scrollFeedToBottom(true);
+        toast('Translating into ' + langInfo(otherLangCode(side)).name + '…');
+        onTranslate();
+        return;
+      }
+      // Original English ↔ Japanese pair: the known text for the CURRENT
+      // side's language is loaded, ready for "I'm Done".
+      inputBox.value = speakerLangCode(state.speaker)==='en' ? p.en : p.ja; translateBtn.disabled=false; updatePreview(); scrollFeedToBottom(true); inputBox.focus(); toast('Loaded — tap “I’m Done — Translate” when ready');
+    });
+    phWrap.appendChild(b);
+    phraseBtns.push({ btn:b, sub:sm, phrase:p });
+  });
+  // Secondary label always shows the OTHER language for the CURRENT speaker —
+  // re-rendered on every speaker swap so labels never go stale.
+  function renderPhrases(){
+    phraseBtns.forEach(function(item){
+      var pairIsEnJa = (state.youLang==='en' && state.partnerLang==='ja') || (state.youLang==='ja' && state.partnerLang==='en');
+      if(!pairIsEnJa){ item.sub.textContent = '→ ' + langInfo(otherLangCode(state.speaker)).name + ' (translated when tapped)'; return; }
+      item.sub.textContent = speakerLangCode(state.speaker)==='en' ? item.phrase.ja : item.phrase.en;
+    });
+  }
+  renderPhrases();
+
+  // ---------- APPLY SAVED SETTINGS TO CONTROLS (before first paint of state) ----------
+  // loadSettings() already restored state.* at startup; here we sync the toggle
+  // buttons to match, WITHOUT firing sample speech or toasts.
+  $('cleanOn').classList.toggle('active', state.clean);
+  $('cleanOff').classList.toggle('active', !state.clean);
+  $('voiceEnMale').classList.toggle('active', state.voiceEn==='male');
+  $('voiceEnFemale').classList.toggle('active', state.voiceEn==='female');
+  $('voiceJaMale').classList.toggle('active', state.voiceJa==='male');
+  $('voiceJaFemale').classList.toggle('active', state.voiceJa==='female');
+  $('toneCasual').classList.toggle('active', state.tone==='casual');
+  $('tonePolite').classList.toggle('active', state.tone==='polite');
+  $('toneFormal').classList.toggle('active', state.tone==='formal');
+  updateCleanBanner();
+  applyCleanMode();
+  applyPartnerLangUI();
+  statusText.textContent = readyText();
+
+  if('speechSynthesis' in window){ window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged = function(){ window.speechSynthesis.getVoices(); refreshVoiceSelects(); }; refreshVoiceSelects(); }
+  setSpeaker(state.speaker);
+})();
+</script>
+</body>
+</html>
