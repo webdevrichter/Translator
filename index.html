@@ -383,7 +383,7 @@
     </div>
   </div>
   <p class="voice-replaced-note" id="voiceReplacedNote" hidden></p>
-  <p class="voice-note"><b>Natural voices only, matched to the gender you pick.</b> Each list shows <b>only</b> voices of that side’s gender — Male lists male voices only, Female lists female voices only — and robotic, novelty and low-quality voices (eSpeak, Pico, SVOX, compact/basic and novelty voices) are never listed. Voices whose gender can’t be identified are also left out, so a list may be short — that is honest, not a bug. “Auto” always picks a natural voice of the correct gender for that side’s language: for the original setup that is <b>ja-jp-x-jac-network</b> (Male, Japanese) for your messages and <b>en-us-x-tpf-network</b> (Female, English) for the Partner’s, whenever your device offers them. If a saved voice no longer matches the gender or is robotic, it is replaced with Auto and a note appears above. If your phone has no natural voice of the needed gender for a language, a note under that side says so instead of substituting a robotic voice.</p>
+  <p class="voice-note"><b>All of your phone’s voices, grouped — natural voices of the gender you pick come first.</b> Each list shows <b>every</b> voice your phone offers for that side’s language, in three groups: <b>Natural — Male / Female</b> matching the gender you picked first (the recommended voices), then the natural voices of the other gender, then <b>Other voices</b> — everything else, including voices whose gender can’t be identified and robotic or novelty voices (eSpeak, Pico, SVOX and similar). Nothing is hidden: any voice in any group can be picked, and your exact pick is always kept, even one from “Other voices”. “Auto” (top of the list) picks a natural voice of the correct gender for that side’s language: for the original setup that is <b>ja-jp-x-jac-network</b> (Male, Japanese) for your messages and <b>en-us-x-tpf-network</b> (Female, English) for the Partner’s, whenever your device offers them. Switching Male ↔ Female just re-orders the groups — your selected voice stays selected.</p>
 
   <div id="toneSection">
   <p class="label">Japanese tone — how translations INTO Japanese sound</p>
@@ -1240,7 +1240,11 @@
   // ---------- VOICE GENDER PICKERS ----------
   function setVoice(side, gender){
     if(side==='en'){
-      state.voiceEn = gender; state.yourVoiceURI = 'auto'; // gender changed — re-pick the best matching voice
+      // Gender changed: the picker re-renders with the new gender's natural
+      // voices as Group A. The exact voice choice is KEPT (not reset to
+      // Auto) — it stays selected if it is still in the full list, which
+      // it always is, since the full list does not depend on gender.
+      state.voiceEn = gender;
       $('voiceEnMale').classList.toggle('active', gender==='male');
       $('voiceEnFemale').classList.toggle('active', gender==='female');
       toast(gender==='male' ? '♂ Your voice: Male' : '♀ Your voice: Female');
@@ -1250,7 +1254,7 @@
       // that language — exactly how you will sound
       speak(partnerInfo().sample, state.partnerLang, 'en');
     } else {
-      state.voiceJa = gender; state.partnerVoiceURI = 'auto';
+      state.voiceJa = gender; // exact partner voice choice kept — see above
       $('voiceJaMale').classList.toggle('active', gender==='male');
       $('voiceJaFemale').classList.toggle('active', gender==='female');
       toast(gender==='male' ? '♂ Partner voice: Male' : '♀ Partner voice: Female');
@@ -1426,26 +1430,36 @@
     '駅に行きたいです。':'I want to go to the station, please.','ありがとうございます。':'Thank you very much.','すみません、トイレはどこですか？':'Excuse me, where is the bathroom?','これはいくらですか？':'How much is this?','ゆっくり話してください。':'Please speak slowly.'
   };
 
-  // ---------- VOICES: GENDER-FILTERED, NATURAL ONLY ----------
-  // Owner rules (exact):
-  //  (1) Each side's picker lists ONLY voices matching that side's gender.
-  //      Male -> male only, Female -> female only. Changing gender re-renders.
-  //  (2) NATURAL ONLY: robotic / novelty / low-quality voices are NEVER
-  //      listed and NEVER picked by Auto (eSpeak, Pico, SVOX, compact/basic,
-  //      Zarvox, Bubbles, Bells, Whisper, Cellos, Bad/Good News, etc.).
-  //  (3) Defaults are gender-correct natural voices; a saved exact voice
-  //      wins ONLY if it still matches the gender and is natural — otherwise
-  //      it is replaced with Auto and noted in Settings.
-  //  (4) Unknown gender -> NOT listed in either list (shorter honest list).
-  //  (5) No natural voice of the needed gender for a language -> honest
-  //      empty note, no robotic substitute; speech falls back silently
-  //      (pickVoice returns null, utterance uses device default as before).
+  // ---------- VOICES: FULL LIST, GROUPED — NATURAL + GENDER FIRST ----------
+  // Owner rules (exact, updated after the strict filter left only ONE
+  // voice in his picker on his real phone):
+  //  (1) Each side's picker lists EVERY device voice for that side's
+  //      OUTPUT language — nothing is excluded. The owner's intent
+  //      (natural, gender-matched first) is kept through ORDERING AND
+  //      GROUPING with <optgroup>s, in this order:
+  //        Group A: natural voices matching the side's selected gender
+  //                 ("Natural — Male" / "Natural — Female") — recommended.
+  //        Group B: natural voices of the other gender.
+  //        Group C: "Other voices" — everything else the phone offers
+  //                 (unknown-gender and robotic / novelty voices), still
+  //                 selectable because the owner asked for all options back.
+  //  (2) "Auto" stays at the very top of the list and still picks a
+  //      natural voice of the side's gender when one exists.
+  //  (3) Defaults unchanged: no saved choice -> gender-correct natural
+  //      default (preferred name, else best-scored Group A voice). A saved
+  //      exact choice ALWAYS wins — even if it sits in Group C.
+  //  (4) There is no "no natural voice" empty-list note: the list is
+  //      never empty when the phone has any voice for the language.
+  //  (5) Switching gender re-renders the groups (Group A swaps) and the
+  //      currently selected voice stays selected if still present — with
+  //      a full list it always is, since the list itself does not depend
+  //      on gender, only the grouping does.
   // 'female' must be checked before 'male' — the word "female" contains "male".
   var FEMALE_HINTS = ['zira','samantha','victoria','karen','moira','fiona','serena','tessa','allison','ava','susan','catherine','joanna','salli','kimberly','amy','emma','aria','jenny','michelle','ana','jane','nancy','sara','sarah','laura','haruka','ayumi','kyoko','nanami','sakura','yuka','akari','hana','yui','misaki','sayaka','aika','ichika','kaede','miyu','rin','saki','yuna','mei','nana','kana','emi','mai','aoi','hikari','koharu','tsumugi','shiori','o-ren','google us english','google uk english female','google 日本語'];
   var MALE_HINTS = ['david','daniel','alex','tom','arthur','brian','matthew','justin','joey','ryan','christopher','guy','eric','roger','steffan','davis','tony','jason','brandon','aaron','george','james','richard','mark','andrew','joshua','kevin','ichiro','otoya','keita','takumi','daichi','hiroshi','naoki','kenji','daiki','haruto','kaito','ryo','sho','yuto','takuya','kazuya','shinji','google uk english male'];
   // Curated codes for Android Google network voices whose names carry no
   // personal name — only codes we are confident about are mapped; every
-  // other x-... code stays unknown-gender and is therefore not listed.
+  // other x-... code stays unknown-gender and lands in "Other voices".
   var NETWORK_GENDER = {'ja-jp-x-jac':'male','en-us-x-tpf':'female','en-us-x-tpd':'male','en-us-x-iom':'male','en-us-x-sfg':'female'};
   var NATURAL_HINTS = ['natural','neural','premium','enhanced','google','wavenet','studio','siri','network','online','microsoft'];
   var ROBOTIC_HINTS = ['espeak','pico','svox','compact','basic voice','albert','bad news','bells','boing','bubbles','cellos','deranged','good news','hysterical','pipe organ','trinoids','whisper','zarvox','fred','junior','ralph','kathy','bahh','agnes','princess','dectalk','mbrola','festival','flite','klatt','formant','novelty','robot'];
@@ -1503,17 +1517,37 @@
     var prefix = langCode.slice(0,2).toLowerCase();
     return voices.filter(function(x){ return x.lang && x.lang.toLowerCase().replace('_','-').indexOf(prefix)===0; });
   }
-  // THE filtered pool — the only pool the pickers and Auto may ever use:
-  // correct language + known gender == requested gender + natural + not robotic.
+  // The AUTO pool — the only pool Auto may pick from: correct language +
+  // known gender == requested gender + natural + not robotic. The picker
+  // itself is NOT limited to this pool (see groupedVoicePools).
   function filteredVoicePool(langCode, gender){
     return voicePool(langCode).filter(function(v){
       return guessGender(v)===gender && isNaturalVoice(v) && !isRoboticVoice(v);
     });
   }
+  // Split the FULL pool for a language into the three picker groups for
+  // the requested gender. Every voice in voicePool(langCode) lands in
+  // exactly one group — nothing is dropped:
+  //   a: natural + gender == requested gender (recommended, first)
+  //   b: natural + known gender != requested gender
+  //   c: everything else (unknown gender, robotic / novelty / low-quality)
+  // Each group is sorted best-first with the same scoring Auto uses.
+  function groupedVoicePools(langCode, gender){
+    var groups = { a:[], b:[], c:[] };
+    voicePool(langCode).forEach(function(v){
+      var g = guessGender(v);
+      if(isNaturalVoice(v) && !isRoboticVoice(v) && g===gender) groups.a.push(v);
+      else if(isNaturalVoice(v) && !isRoboticVoice(v) && g) groups.b.push(v);
+      else groups.c.push(v);
+    });
+    var byScore = function(x, y){ return scoreVoice(y, langCode, gender) - scoreVoice(x, langCode, gender); };
+    groups.a.sort(byScore); groups.b.sort(byScore); groups.c.sort(byScore);
+    return groups;
+  }
   // Owner's chosen default voices (from his device, confirmed by screenshot):
   //  - You side -> Japanese output: Male, ja-JP, "ja-jp-x-jac-network"
   //  - Partner side -> English output: Female, en-US, "en-us-x-tpf-network"
-  // Used only when that exact voice is itself in the filtered pool.
+  // Used by Auto only when that exact voice is itself in the Auto pool.
   function preferredVoiceName(langCode, gender, speakerSide){
     var prefix = (langCode||'').slice(0,2).toLowerCase();
     if(speakerSide==='en' && prefix==='ja' && gender==='male') return 'ja-jp-x-jac-network';
@@ -1535,14 +1569,16 @@
     return findVoiceByName(pool, uri);
   }
   function pickVoice(langCode, gender, chosenURI, speakerSide){
+    if(chosenURI && chosenURI!=='auto'){
+      // A saved exact choice ALWAYS wins — searched in the FULL pool, so a
+      // voice from Group B or even Group C ("Other voices") is honoured
+      // exactly as picked. Only a voice the phone no longer offers at all
+      // falls through to Auto.
+      var saved = findVoiceInPool(voicePool(langCode), chosenURI);
+      if(saved) return saved;
+    }
     var pool = filteredVoicePool(langCode, gender);
     if(!pool.length) return null;
-    if(chosenURI && chosenURI!=='auto'){
-      var saved = findVoiceInPool(pool, chosenURI);
-      if(saved) return saved;
-      // Saved voice is wrong-gender / robotic / not natural / absent:
-      // never use it — fall through to the gender-correct natural default.
-    }
     var prefName = preferredVoiceName(langCode, gender, speakerSide);
     if(prefName){
       var pref = findVoiceByName(pool, prefName);
@@ -1559,9 +1595,10 @@
       var chosen = speaker==='ja' ? state.partnerVoiceURI : state.yourVoiceURI;
       var langCode = bcpFor(lang);
       var v = pickVoice(langCode, gender, chosen, speaker);
-      // If v is null there is no natural voice of the correct gender for
-      // this language on this phone: the utterance still speaks with the
-      // device default (existing silent fallback) — never a robotic pick.
+      // If v is null, Auto found no natural voice of the correct gender
+      // for this language on this phone: the utterance still speaks with
+      // the device default (existing silent fallback). Auto itself never
+      // picks from "Other voices" — only an exact saved pick can.
       var chunks = splitChunks(text, 160);
       chunks.forEach(function(c){
         if(!c.trim()) return;
@@ -1580,56 +1617,40 @@
     if(msgs.length){ el.textContent = msgs.join(' '); el.hidden = false; }
     else { el.textContent = ''; el.hidden = true; }
   }
-  // Validate a saved exact choice against the filtered pool. Returns the
-  // URI to actually use ('auto' when the saved one must be replaced).
-  function validateSavedVoice(langCode, gender, chosenURI, sideKey, sideLabel){
-    if(!chosenURI || chosenURI==='auto') return 'auto';
-    // Voices not loaded yet (Chrome returns [] on first call, then fires
-    // onvoiceschanged): never replace a saved voice on an empty device list.
-    try{ var allV = window.speechSynthesis.getVoices() || []; if(!allV.length) return chosenURI; }catch(e){}
-    var filtered = filteredVoicePool(langCode, gender);
-    if(findVoiceInPool(filtered, chosenURI)) return chosenURI;
-    // Distinguish why, for an honest Settings note
-    var full = voicePool(langCode);
-    var savedFull = findVoiceInPool(full, chosenURI);
-    var reason = 'it is no longer available on this phone';
-    if(savedFull){
-      if(isRoboticVoice(savedFull) || !isNaturalVoice(savedFull)) reason = 'it was a robotic / low-quality voice';
-      else if(guessGender(savedFull)!==gender) reason = 'it did not match the selected ' + gender + ' gender';
-    }
-    voiceReplacementNotes[sideKey] = 'Note: ' + sideLabel + ' saved voice was replaced with Auto (natural ' + gender + ' default) because ' + reason + '.';
-    return 'auto';
-  }
-  // Populate one exact-voice dropdown from the FILTERED pool only.
+  // Populate one exact-voice dropdown with the FULL voice list for the
+  // language, grouped A -> B -> C (see groupedVoicePools). "Auto" is
+  // always the very first option. A saved exact choice is restored
+  // whenever the phone still offers that voice — in ANY group — so it
+  // survives gender switches (which only re-order the groups). The
+  // empty-list note is never shown: the list is never empty when the
+  // phone has any voice for the language.
   function fillVoiceSelect(sel, langCode, gender, chosenURI, speakerSide, emptyEl, langName){
     if(!sel) return;
-    var pool = filteredVoicePool(langCode, gender).slice().sort(function(a,b){ return scoreVoice(b, langCode, gender) - scoreVoice(a, langCode, gender); });
-    var prefName = preferredVoiceName(langCode, gender, speakerSide);
-    var prefVoice = prefName ? findVoiceByName(pool, prefName) : null;
-    sel.innerHTML = '';
-    if(!pool.length){
-      var voicesLoaded = true;
-      try{ voicesLoaded = !!((window.speechSynthesis.getVoices() || []).length); }catch(e){}
-      var auto0 = document.createElement('option'); auto0.value = 'auto'; auto0.textContent = voicesLoaded ? 'Auto — no natural ' + gender + ' voice available' : 'Auto — most natural ' + gender + ' voice'; sel.appendChild(auto0);
-      sel.value = 'auto';
-      if(emptyEl){
-        if(voicesLoaded){
-          emptyEl.textContent = 'No natural ' + gender + ' voice for ' + (langName || langCode) + ' on this phone — typing is most reliable';
-          emptyEl.hidden = false;
-        } else { emptyEl.textContent = ''; emptyEl.hidden = true; }
-      }
-      return;
-    }
     if(emptyEl){ emptyEl.textContent = ''; emptyEl.hidden = true; }
-    var auto = document.createElement('option'); auto.value = 'auto'; auto.textContent = prefVoice ? 'Auto — your default (' + prefVoice.name + ')' : 'Auto — most natural ' + gender + ' voice'; sel.appendChild(auto);
-    pool.forEach(function(v){
-      var o = document.createElement('option'); o.value = v.voiceURI;
-      var isPref = prefVoice && (v.voiceURI===prefVoice.voiceURI || (v.name||'').toLowerCase()===prefName);
-      o.textContent = v.name + (gender==='male' ? ' • Male' : ' • Female') + (isPref ? ' • Default' : '');
-      sel.appendChild(o);
-    });
+    var groups = groupedVoicePools(langCode, gender);
+    var prefName = preferredVoiceName(langCode, gender, speakerSide);
+    var prefVoice = prefName ? findVoiceByName(groups.a, prefName) : null;
+    sel.innerHTML = '';
+    var auto = document.createElement('option'); auto.value = 'auto';
+    auto.textContent = prefVoice ? 'Auto — your default (' + prefVoice.name + ')' : (groups.a.length ? 'Auto — most natural ' + gender + ' voice' : 'Auto — best available voice');
+    sel.appendChild(auto);
+    var genderLabel = function(g){ return g==='male' ? 'Male' : 'Female'; };
+    var addGroup = function(list, label, groupGender){
+      if(!list.length) return;
+      var og = document.createElement('optgroup'); og.label = label;
+      list.forEach(function(v){
+        var o = document.createElement('option'); o.value = v.voiceURI;
+        var isPref = prefVoice && (v.voiceURI===prefVoice.voiceURI || (v.name||'').toLowerCase()===prefName);
+        o.textContent = v.name + (groupGender ? ' • ' + genderLabel(groupGender) : '') + (isPref ? ' • Default' : '');
+        og.appendChild(o);
+      });
+      sel.appendChild(og);
+    };
+    addGroup(groups.a, 'Natural — ' + genderLabel(gender), gender);
+    addGroup(groups.b, 'Natural — ' + genderLabel(gender==='male' ? 'female' : 'male'), gender==='male' ? 'female' : 'male');
+    addGroup(groups.c, 'Other voices', null);
     if(chosenURI && chosenURI!=='auto'){
-      var saved = findVoiceInPool(pool, chosenURI);
+      var saved = findVoiceInPool(voicePool(langCode), chosenURI);
       sel.value = saved ? saved.voiceURI : 'auto';
     } else {
       sel.value = 'auto';
@@ -1638,13 +1659,13 @@
   function refreshVoiceSelects(){
     if(!('speechSynthesis' in window)) return;
     // Your messages are SPOKEN in the partner's language; the partner's
-    // messages are spoken in YOUR language — each dropdown lists voices for
-    // its side's OUTPUT language, filtered to that side's gender + natural.
+    // messages are spoken in YOUR language — each dropdown lists EVERY
+    // voice for its side's OUTPUT language, grouped with that side's
+    // gender's natural voices first. Saved exact choices are never
+    // replaced: any voice still on the phone stays honoured, so the old
+    // replacement note is always cleared.
     var yourBcp = partnerInfo().bcp, partnerBcp = youInfo().bcp;
-    var yourValid = validateSavedVoice(yourBcp, state.voiceEn, state.yourVoiceURI, 'you', 'Your');
-    if(yourValid !== state.yourVoiceURI){ state.yourVoiceURI = yourValid; saveSettings(); }
-    var partnerValid = validateSavedVoice(partnerBcp, state.voiceJa, state.partnerVoiceURI, 'partner', 'Partner');
-    if(partnerValid !== state.partnerVoiceURI){ state.partnerVoiceURI = partnerValid; saveSettings(); }
+    voiceReplacementNotes = {};
     updateVoiceReplacedNote();
     fillVoiceSelect($('yourVoiceSelect'), yourBcp, state.voiceEn, state.yourVoiceURI, 'en', $('yourVoiceEmpty'), partnerName());
     fillVoiceSelect($('partnerVoiceSelect'), partnerBcp, state.voiceJa, state.partnerVoiceURI, 'ja', $('partnerVoiceEmpty'), youName());
