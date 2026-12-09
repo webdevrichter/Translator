@@ -130,6 +130,11 @@
   .vswitch button.active{background:var(--primary);color:var(--bg)}
   .voice-select{flex:1 1 170px;max-width:100%;border:1.5px solid var(--line);background:var(--card2);color:var(--text);border-radius:10px;padding:9px 10px;font-weight:600;font-size:13.5px;min-height:44px}
   .voice-note{font-size:12.5px;color:var(--muted);line-height:1.45;margin:8px 2px 0}
+  .voice-empty-note{flex:1 1 100%;font-size:12.5px;line-height:1.45;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:9px 11px;margin:2px 0 0;font-weight:600}
+  @media (prefers-color-scheme: dark){.voice-empty-note{color:#fcd34d;background:#451a03;border-color:#92400e}}
+  .voice-empty-note[hidden]{display:none}
+  .voice-replaced-note{font-size:12.5px;line-height:1.45;color:#1d4ed8;background:var(--en-bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:8px 2px 0;font-weight:600}
+  .voice-replaced-note[hidden]{display:none}
   .flip{transform:rotate(180deg)}
   .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:#111827;color:white;padding:11px 16px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -204,6 +209,10 @@
   body.clean-mode #composerHint,body.clean-mode #micNote{display:none}
   body.clean-mode .clean-preview{display:none !important}
   body.clean-mode .msg .cleaned,body.clean-mode .msg .raw,body.clean-mode .msg .badge{display:none !important}
+  /* Grammar fix is never silent: its badge and the corrected source stay
+     visible even in Clean mode, so the speaker can see what was fixed. */
+  body.clean-mode .msg.has-grammar .cleaned,body.clean-mode .msg.has-grammar .raw{display:block !important}
+  body.clean-mode .msg .badge.grammar-badge{display:inline-flex !important}
   body.clean-mode textarea{margin-top:4px}
   /* Partner language dropdown (Settings only) */
   .partner-select{width:100%;border:1.5px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:12px;font-weight:700;font-size:16px;min-height:52px}
@@ -297,6 +306,20 @@
     </div>
   </section>
 
+  <!-- GRAMMAR FIX - English only, separate from Smart Clean -->
+  <section class="clean-banner" style="background:linear-gradient(135deg,#1d4ed8,#0284c7);margin-top:12px" aria-label="Grammar fix — English">
+    <div style="font-size:28px;line-height:1">✏️</div>
+    <div style="flex:1;min-width:0">
+      <h2>Grammar fix — English</h2>
+      <p>When ON and the <b>source language is English</b>, your cleaned English is checked and only safe corrections are applied — spelling, subject–verb agreement (“he go” → “he goes”), missing <i>is/are</i>, common confusions (their/there, to/too), and punctuation/capitalisation. It never changes numbers, dates, names, negation, tense words like <i>will / would / can</i>, or uncertainty words like <i>maybe</i>, and glossary terms stay protected. The fixed English is what gets translated, and the message shows an <b>✏️ Grammar fixed</b> badge with your exact original underneath.</p>
+      <p style="margin-top:8px;font-size:12.5px;opacity:.92">Note: English text is checked by the free <b>LanguageTool</b> service (api.languagetool.org) when this is ON. If that service is unreachable, times out, or is busy, the app silently falls back to Smart Clean only — no error is shown and translation continues as before.</p>
+    </div>
+    <div class="switch" role="group" aria-label="Grammar fix toggle">
+      <button id="grammarOn" class="active">Fix ON</button>
+      <button id="grammarOff">OFF</button>
+    </div>
+  </section>
+
   <div class="steps" aria-label="How it works">
     <div class="step"><b>🎤</b><span>Talk as long as you want</span><small>Nothing is sent mid-sentence. No cutting off.</small></div>
     <div class="step"><b>✨</b><span>Tap “I’m Done”</span><small>App cleans first — only English gets full clean</small></div>
@@ -346,6 +369,7 @@
       </div>
       <select class="voice-select" id="yourVoiceSelect" aria-label="Choose the exact voice for your messages"></select>
       <button class="pill-btn" id="yourVoicePreview">▶ Sample</button>
+      <p class="voice-empty-note" id="yourVoiceEmpty" hidden></p>
     </div>
     <div class="voice-row">
       <span class="vname"><span id="partnerVoiceFlag">🇯🇵</span> <span id="partnerVoiceTitle">Partner • 相手</span><small id="partnerVoiceSub">Their voice — how their messages sound in English</small></span>
@@ -355,9 +379,11 @@
       </div>
       <select class="voice-select" id="partnerVoiceSelect" aria-label="Choose the exact voice for partner messages"></select>
       <button class="pill-btn" id="partnerVoicePreview">▶ Sample</button>
+      <p class="voice-empty-note" id="partnerVoiceEmpty" hidden></p>
     </div>
   </div>
-  <p class="voice-note">Now uses a <b>real voice at its natural pitch</b> — no fake pitch-shifting (that was what sounded robotic). Your chosen defaults are built in for the original setup: <b>ja-jp-x-jac-network</b> when your side is spoken in Japanese (Male) and <b>en-us-x-tpf-network</b> when the Partner’s side is spoken in English (Female) — on “Auto” the app uses those exact voices whenever your device offers them. For every other language, “Auto” picks the most natural-sounding matching voice for that language and gender (preferring Natural / Neural / Google voices). If your device has several, pick the exact one you like from the list and tap ▶ Sample to hear it the way it will actually speak.</p>
+  <p class="voice-replaced-note" id="voiceReplacedNote" hidden></p>
+  <p class="voice-note"><b>Natural voices only, matched to the gender you pick.</b> Each list shows <b>only</b> voices of that side’s gender — Male lists male voices only, Female lists female voices only — and robotic, novelty and low-quality voices (eSpeak, Pico, SVOX, compact/basic and novelty voices) are never listed. Voices whose gender can’t be identified are also left out, so a list may be short — that is honest, not a bug. “Auto” always picks a natural voice of the correct gender for that side’s language: for the original setup that is <b>ja-jp-x-jac-network</b> (Male, Japanese) for your messages and <b>en-us-x-tpf-network</b> (Female, English) for the Partner’s, whenever your device offers them. If a saved voice no longer matches the gender or is robotic, it is replaced with Auto and a note appears above. If your phone has no natural voice of the needed gender for a language, a note under that side says so instead of substituting a robotic voice.</p>
 
   <div id="toneSection">
   <p class="label">Japanese tone — how translations INTO Japanese sound</p>
@@ -403,7 +429,7 @@
   var cleanPreview = $('cleanPreview'), cleanPreviewText = $('cleanPreviewText'), cleanStats = $('cleanStats');
   var toastEl = $('toast');
 
-  var state = { speaker:'en', lastUsed:'en', clean:true, cleanMode:true, flipped:false, busy:false, voiceEn:'male', voiceJa:'female', tone:'polite', yourVoiceURI:'auto', partnerVoiceURI:'auto', youLang:'en', partnerLang:'ja' };
+  var state = { speaker:'en', lastUsed:'en', clean:true, grammarFix:true, cleanMode:true, flipped:false, busy:false, voiceEn:'male', voiceJa:'female', tone:'polite', yourVoiceURI:'auto', partnerVoiceURI:'auto', youLang:'en', partnerLang:'ja' };
   // BOTH sides have a selectable language: state.youLang ("You speak", the
   // left pill / person talking first) and state.partnerLang ("Partner
   // speaks", the right pill). Languages are chosen in Settings via two
@@ -448,7 +474,7 @@
   function saveSettings(){
     try{
       localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-        speaker: state.speaker, clean: state.clean, voiceEn: state.voiceEn, voiceJa: state.voiceJa,
+        speaker: state.speaker, clean: state.clean, grammarFix: state.grammarFix, voiceEn: state.voiceEn, voiceJa: state.voiceJa,
         tone: state.tone, yourVoiceURI: state.yourVoiceURI, partnerVoiceURI: state.partnerVoiceURI,
         youLang: state.youLang, partnerLang: state.partnerLang
       }));
@@ -460,6 +486,7 @@
       var s = JSON.parse(raw); if(!s || typeof s !== 'object') return;
       if(s.speaker==='en' || s.speaker==='ja') state.speaker = s.speaker;
       if(typeof s.clean === 'boolean') state.clean = s.clean;
+      if(typeof s.grammarFix === 'boolean') state.grammarFix = s.grammarFix;
       if(s.voiceEn==='male' || s.voiceEn==='female') state.voiceEn = s.voiceEn;
       if(s.voiceJa==='male' || s.voiceJa==='female') state.voiceJa = s.voiceJa;
       if(s.tone==='casual' || s.tone==='polite' || s.tone==='formal') state.tone = s.tone;
@@ -759,6 +786,108 @@
     if(lang==='tl') return cleanTagalog(raw);
     if(lang==='ceb') return cleanCebuano(raw);
     return cleanEnglish(raw);
+  }
+
+  // ---------- GRAMMAR FIX — ENGLISH ONLY (LanguageTool) ----------
+  // Runs AFTER glossary protection + Smart Clean, while glossary terms are
+  // still placeholder tokens (ZXG0ZX…), so a correction can never touch them.
+  // Only high-confidence, meaning-safe categories are applied. Everything
+  // else — style, wordiness, numbers/dates, names, negation, tense-carrying
+  // auxiliaries and uncertainty words — is skipped. Any API failure, timeout
+  // (~4s) or 429 returns the cleaned text unchanged, silently.
+  var GRAMMAR_PROTECTED_WORDS = ['not','no','never',"don't",'dont',"can't",'cant',"won't",'wont',"isn't","aren't","wasn't","weren't","doesn't","didn't","shouldn't","couldn't","wouldn't",'nothing','nobody','nowhere','neither','nor','will','would','can','could','might','must','shall','should','may','maybe','perhaps','probably','possibly'];
+  function grammarWordRe(w){ return new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\b'); }
+  function shouldApplyGrammarMatch(text, match){
+    if(!match || typeof match.offset !== 'number' || typeof match.length !== 'number') return false;
+    if(!match.replacements || !match.replacements.length) return false;
+    var repl = match.replacements[0] && match.replacements[0].value;
+    if(typeof repl !== 'string') return false;
+    var orig = text.substr(match.offset, match.length);
+    if(orig === repl) return false;
+    var rule = match.rule || {};
+    var catId = (rule.category && rule.category.id) ? String(rule.category.id) : '';
+    var catUpper = catId.toUpperCase();
+    var ruleId = rule.id ? String(rule.id) : '';
+    var ruleUpper = ruleId.toUpperCase();
+    var issueType = rule.issueType ? String(rule.issueType).toLowerCase() : '';
+    if(issueType === 'style') return false;
+    if(catUpper.indexOf('STYLE')>=0 || catUpper.indexOf('WORDINESS')>=0 || catUpper.indexOf('REDUNDANCY')>=0) return false;
+    if(/STYLE|WORDINESS|REDUNDANT|WORDY|PASSIVE_VOICE|TOO_WORDY|SENTENCE_LENGTH/.test(ruleUpper)) return false;
+    // Allowlist: spelling, grammar (agreement / copula), confusions, punctuation, casing
+    var allowedCats = {'TYPOS':1,'GRAMMAR':1,'PUNCTUATION':1,'CASING':1,'CONFUSED_WORDS':1,'MORFOLOGIK_RULE_EN_US':1,'SPELLING':1};
+    if(catId && !allowedCats[catUpper]) return false;
+    // Never touch a glossary placeholder token
+    var tokenRe = /ZXG\d+ZX/g; var tm;
+    while((tm = tokenRe.exec(text)) !== null){
+      var ts = tm.index, te = tm.index + tm[0].length;
+      if(match.offset < te && (match.offset + match.length) > ts) return false;
+      // A pure insertion strictly INSIDE a token is unsafe; an insertion at
+      // its exact boundary (e.g. adding "a " before a glossary term) does
+      // not alter the token itself, so it is allowed.
+      if(match.length===0 && match.offset>ts && match.offset<te) return false;
+    }
+    // Numbers / dates in either side
+    if(/\d/.test(orig) || /\d/.test(repl)) return false;
+    // Negation, tense auxiliaries, uncertainty words — in original or introduced by replacement
+    var origLower = orig.toLowerCase(), replLower = repl.toLowerCase();
+    for(var i=0;i<GRAMMAR_PROTECTED_WORDS.length;i++){
+      var reW = grammarWordRe(GRAMMAR_PROTECTED_WORDS[i]);
+      if(reW.test(origLower)) return false;
+      if(reW.test(replLower) && !reW.test(origLower)) return false;
+    }
+    // "not sure" phrase spans beyond a single match word — if the match is
+    // part of that phrase, skip (the 'not' check above covers most cases).
+    if(/\bnot\s+sure\b/i.test(orig)) return false;
+    // Names: a capitalised single word mid-sentence is treated as a name
+    var trimmedOrig = orig.trim();
+    if(/^[A-Z][a-z]+$/.test(trimmedOrig)){
+      var before = text.slice(0, match.offset).replace(/\s+$/,'');
+      var isSentenceStart = before.length===0 || /[.!?]$/.test(before);
+      if(!isSentenceStart) return false;
+    }
+    // Internal capitals (McDonald, iPhone-style) — never respell
+    if(/[A-Z]/.test(trimmedOrig.slice(1))) return false;
+    return true;
+  }
+  function applyGrammarMatches(text, matches){
+    if(!matches || !matches.length) return { text:text, corrections:0 };
+    var sorted = matches.slice().sort(function(a,b){ return b.offset - a.offset; });
+    var out = text; var count = 0; var applied = [];
+    sorted.forEach(function(m){
+      for(var i=0;i<applied.length;i++){
+        if(m.offset < applied[i].end && (m.offset + m.length) > applied[i].start) return;
+      }
+      if(!shouldApplyGrammarMatch(text, m)) return;
+      var repl = m.replacements[0].value;
+      out = out.slice(0, m.offset) + repl + out.slice(m.offset + m.length);
+      applied.push({ start:m.offset, end:m.offset + m.length });
+      count++;
+    });
+    return { text:out, corrections:count };
+  }
+  async function fixEnglishGrammar(text){
+    if(!text || !text.trim()) return { text:text, corrections:0 };
+    var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = controller ? setTimeout(function(){ try{ controller.abort(); }catch(e){} }, 4000) : null;
+    try{
+      var body = new URLSearchParams();
+      body.append('text', text);
+      body.append('language', 'en-US');
+      var resp = await fetch('https://api.languagetool.org/v2/check', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/x-www-form-urlencoded', 'Accept':'application/json' },
+        body: body.toString(),
+        signal: controller ? controller.signal : undefined
+      });
+      if(timer) clearTimeout(timer);
+      if(!resp || !resp.ok) return { text:text, corrections:0 };
+      var data = await resp.json();
+      if(!data || !data.matches) return { text:text, corrections:0 };
+      return applyGrammarMatches(text, data.matches);
+    }catch(e){
+      if(timer) clearTimeout(timer);
+      return { text:text, corrections:0 };
+    }
   }
 
   function updatePreview(){
@@ -1096,6 +1225,15 @@
   $('cleanOn').addEventListener('click', function(){ state.clean=true; $('cleanOn').classList.add('active'); $('cleanOff').classList.remove('active'); saveSettings(); updateCleanBanner(); toast('✨ Smart Clean ON — meaning only'); updatePreview(); });
   $('cleanOff').addEventListener('click', function(){ state.clean=false; $('cleanOn').classList.remove('active'); $('cleanOff').classList.add('active'); saveSettings(); updateCleanBanner(); toast('Smart Clean OFF — word-for-word mode'); updatePreview(); });
 
+  // Grammar fix toggle — separate from Smart Clean, persisted the same way
+  function updateGrammarToggle(){
+    var on = $('grammarOn'), off = $('grammarOff');
+    if(on) on.classList.toggle('active', !!state.grammarFix);
+    if(off) off.classList.toggle('active', !state.grammarFix);
+  }
+  $('grammarOn').addEventListener('click', function(){ state.grammarFix=true; updateGrammarToggle(); saveSettings(); toast('✏️ Grammar fix ON — English only'); });
+  $('grammarOff').addEventListener('click', function(){ state.grammarFix=false; updateGrammarToggle(); saveSettings(); toast('Grammar fix OFF'); });
+
   // Flip
   $('flipBtn').addEventListener('click', function(){ state.flipped=!state.flipped; $('composerCard').classList.toggle('flip', state.flipped); toast(state.flipped ? 'Flipped for the person across from you' : 'Back to normal view'); });
 
@@ -1288,47 +1426,94 @@
     '駅に行きたいです。':'I want to go to the station, please.','ありがとうございます。':'Thank you very much.','すみません、トイレはどこですか？':'Excuse me, where is the bathroom?','これはいくらですか？':'How much is this?','ゆっくり話してください。':'Please speak slowly.'
   };
 
-  // Known voice-name hints used to guess a voice's gender (device voice lists rarely label it).
+  // ---------- VOICES: GENDER-FILTERED, NATURAL ONLY ----------
+  // Owner rules (exact):
+  //  (1) Each side's picker lists ONLY voices matching that side's gender.
+  //      Male -> male only, Female -> female only. Changing gender re-renders.
+  //  (2) NATURAL ONLY: robotic / novelty / low-quality voices are NEVER
+  //      listed and NEVER picked by Auto (eSpeak, Pico, SVOX, compact/basic,
+  //      Zarvox, Bubbles, Bells, Whisper, Cellos, Bad/Good News, etc.).
+  //  (3) Defaults are gender-correct natural voices; a saved exact voice
+  //      wins ONLY if it still matches the gender and is natural — otherwise
+  //      it is replaced with Auto and noted in Settings.
+  //  (4) Unknown gender -> NOT listed in either list (shorter honest list).
+  //  (5) No natural voice of the needed gender for a language -> honest
+  //      empty note, no robotic substitute; speech falls back silently
+  //      (pickVoice returns null, utterance uses device default as before).
   // 'female' must be checked before 'male' — the word "female" contains "male".
-  var FEMALE_HINTS = ['zira','samantha','victoria','karen','moira','fiona','serena','tessa','allison','ava','susan','catherine','joanna','salli','kimberly','amy','emma','aria','jenny','michelle','haruka','ayumi','kyoko','nanami','sakura','yuka','akari','hana','yui','misaki','sayaka','aika','o-ren','google us english','google 日本語'];
-  var MALE_HINTS = ['david','daniel','alex','tom','arthur','brian','matthew','justin','joey','ryan','christopher','ichiro','otoya','keita','takumi','daichi','hiroshi','naoki','guy','eric','roger','steffan','davis','tony','jason','brandon','aaron','george','james','richard','mark','google uk english male'];
-  // Names that mark a modern, natural-sounding (neural) voice — these sound human, not robotic
-  var NATURAL_HINTS = ['natural','neural','premium','enhanced','google','wavenet','studio','siri'];
-  // Old novelty / robotic voices to avoid unless nothing else exists
-  var ROBOTIC_HINTS = ['espeak','albert','bad news','bells','boing','bubbles','cellos','deranged','good news','hysterical','pipe organ','trinoids','whisper','zarvox','fred','junior','ralph','kathy','compact'];
-  function guessGender(name){
-    var n = (name||'').toLowerCase();
+  var FEMALE_HINTS = ['zira','samantha','victoria','karen','moira','fiona','serena','tessa','allison','ava','susan','catherine','joanna','salli','kimberly','amy','emma','aria','jenny','michelle','ana','jane','nancy','sara','sarah','laura','haruka','ayumi','kyoko','nanami','sakura','yuka','akari','hana','yui','misaki','sayaka','aika','ichika','kaede','miyu','rin','saki','yuna','mei','nana','kana','emi','mai','aoi','hikari','koharu','tsumugi','shiori','o-ren','google us english','google uk english female','google 日本語'];
+  var MALE_HINTS = ['david','daniel','alex','tom','arthur','brian','matthew','justin','joey','ryan','christopher','guy','eric','roger','steffan','davis','tony','jason','brandon','aaron','george','james','richard','mark','andrew','joshua','kevin','ichiro','otoya','keita','takumi','daichi','hiroshi','naoki','kenji','daiki','haruto','kaito','ryo','sho','yuto','takuya','kazuya','shinji','google uk english male'];
+  // Curated codes for Android Google network voices whose names carry no
+  // personal name — only codes we are confident about are mapped; every
+  // other x-... code stays unknown-gender and is therefore not listed.
+  var NETWORK_GENDER = {'ja-jp-x-jac':'male','en-us-x-tpf':'female','en-us-x-tpd':'male','en-us-x-iom':'male','en-us-x-sfg':'female'};
+  var NATURAL_HINTS = ['natural','neural','premium','enhanced','google','wavenet','studio','siri','network','online','microsoft'];
+  var ROBOTIC_HINTS = ['espeak','pico','svox','compact','basic voice','albert','bad news','bells','boing','bubbles','cellos','deranged','good news','hysterical','pipe organ','trinoids','whisper','zarvox','fred','junior','ralph','kathy','bahh','agnes','princess','dectalk','mbrola','festival','flite','klatt','formant','novelty','robot'];
+  function voiceKey(v){
+    if(!v) return '';
+    return ((v.name||'') + ' ' + (v.voiceURI||'')).toLowerCase();
+  }
+  function guessGender(nameOrVoice){
+    var n = '';
+    if(nameOrVoice && typeof nameOrVoice === 'object'){ n = voiceKey(nameOrVoice); }
+    else { n = (nameOrVoice||'').toLowerCase(); }
+    if(!n) return null;
+    // Explicit labels first — female before male ("female" contains "male")
     if(n.indexOf('female')>=0) return 'female';
-    if(n.indexOf(' male')>=0 || n.indexOf('(male)')>=0) return 'male';
+    if(/(^|[\s_\-(\[])male([\s_\-)\]]|$)/.test(n) || n.indexOf('(male)')>=0 || n.indexOf(' male')>=0) return 'male';
+    var codes = Object.keys(NETWORK_GENDER);
+    for(var c=0;c<codes.length;c++){ if(n.indexOf(codes[c])>=0) return NETWORK_GENDER[codes[c]]; }
     var i;
     for(i=0;i<FEMALE_HINTS.length;i++){ if(n.indexOf(FEMALE_HINTS[i])>=0) return 'female'; }
     for(i=0;i<MALE_HINTS.length;i++){ if(n.indexOf(MALE_HINTS[i])>=0) return 'male'; }
     return null;
   }
+  function isRoboticVoice(v){
+    var n = voiceKey(v); if(!n) return false;
+    for(var i=0;i<ROBOTIC_HINTS.length;i++){ if(n.indexOf(ROBOTIC_HINTS[i])>=0) return true; }
+    return false;
+  }
+  function isNaturalVoice(v){
+    if(!v) return false;
+    if(isRoboticVoice(v)) return false;
+    var n = voiceKey(v);
+    for(var i=0;i<NATURAL_HINTS.length;i++){ if(n.indexOf(NATURAL_HINTS[i])>=0) return true; }
+    // A curated known-gender voice that is not robotic is a real named
+    // system voice (Apple/Microsoft/Google/Samsung quality voice) — treat
+    // it as natural. Compact/pico/espeak variants are already excluded
+    // above as robotic/low-quality, so e.g. "Samantha" passes while
+    // "Samantha Compact" does not.
+    if(guessGender(v)) return true;
+    return false;
+  }
   function scoreVoice(v, langCode, gender){
-    var n = (v.name||'').toLowerCase(); var s = 0; var i;
-    var g = guessGender(v.name);
-    if(g){ s += (g===gender) ? 60 : -45; } // a real matching voice beats everything else
+    var n = voiceKey(v); var s = 0; var i;
     for(i=0;i<NATURAL_HINTS.length;i++){ if(n.indexOf(NATURAL_HINTS[i])>=0) s += 18; }
-    for(i=0;i<ROBOTIC_HINTS.length;i++){ if(n.indexOf(ROBOTIC_HINTS[i])>=0) s -= 35; }
+    if(n.indexOf('network')>=0) s += 22;
+    if(n.indexOf('neural')>=0 || n.indexOf('natural')>=0) s += 20;
+    if(n.indexOf('google')>=0) s += 16;
     var vl = (v.lang||'').toLowerCase().replace('_','-');
     if(vl===langCode.toLowerCase()) s += 15; else if(vl.indexOf(langCode.slice(0,2).toLowerCase())===0) s += 5;
     if(v.default) s += 3;
     return s;
   }
   function voicePool(langCode){
-    var voices = window.speechSynthesis.getVoices();
+    if(!('speechSynthesis' in window) || !window.speechSynthesis || !window.speechSynthesis.getVoices) return [];
+    var voices = window.speechSynthesis.getVoices() || [];
     var prefix = langCode.slice(0,2).toLowerCase();
     return voices.filter(function(x){ return x.lang && x.lang.toLowerCase().replace('_','-').indexOf(prefix)===0; });
+  }
+  // THE filtered pool — the only pool the pickers and Auto may ever use:
+  // correct language + known gender == requested gender + natural + not robotic.
+  function filteredVoicePool(langCode, gender){
+    return voicePool(langCode).filter(function(v){
+      return guessGender(v)===gender && isNaturalVoice(v) && !isRoboticVoice(v);
+    });
   }
   // Owner's chosen default voices (from his device, confirmed by screenshot):
   //  - You side -> Japanese output: Male, ja-JP, "ja-jp-x-jac-network"
   //  - Partner side -> English output: Female, en-US, "en-us-x-tpf-network"
-  // These apply ONLY in those original cases (that side + that output
-  // language + that gender). Every other language output uses Auto
-  // most-natural matching by language + that side's gender. They are
-  // PREFERENCES, not requirements: used only when the device actually
-  // offers a voice with that name/URI, else pickVoice falls back to Auto.
+  // Used only when that exact voice is itself in the filtered pool.
   function preferredVoiceName(langCode, gender, speakerSide){
     var prefix = (langCode||'').slice(0,2).toLowerCase();
     if(speakerSide==='en' && prefix==='ja' && gender==='male') return 'ja-jp-x-jac-network';
@@ -1344,18 +1529,20 @@
     }
     return null;
   }
+  function findVoiceInPool(pool, uri){
+    if(!uri) return null;
+    for(var i=0;i<pool.length;i++){ if(pool[i].voiceURI===uri) return pool[i]; }
+    return findVoiceByName(pool, uri);
+  }
   function pickVoice(langCode, gender, chosenURI, speakerSide){
-    var pool = voicePool(langCode);
+    var pool = filteredVoicePool(langCode, gender);
     if(!pool.length) return null;
     if(chosenURI && chosenURI!=='auto'){
-      for(var i=0;i<pool.length;i++){ if(pool[i].voiceURI===chosenURI) return pool[i]; }
-      var byName = findVoiceByName(pool, chosenURI);
-      if(byName) return byName;
-      // Saved exact voice not on this device — fall through to preferred/Auto instead of failing
+      var saved = findVoiceInPool(pool, chosenURI);
+      if(saved) return saved;
+      // Saved voice is wrong-gender / robotic / not natural / absent:
+      // never use it — fall through to the gender-correct natural default.
     }
-    // No usable saved exact voice (first run / Auto / saved voice absent on
-    // this device): prefer the owner's chosen default, but ONLY in its
-    // original case (side + output language + gender); otherwise Auto.
     var prefName = preferredVoiceName(langCode, gender, speakerSide);
     if(prefName){
       var pref = findVoiceByName(pool, prefName);
@@ -1370,16 +1557,11 @@
       window.speechSynthesis.cancel();
       var gender = speaker==='ja' ? state.voiceJa : state.voiceEn;
       var chosen = speaker==='ja' ? state.partnerVoiceURI : state.yourVoiceURI;
-      // lang is an actual language code ('en' | 'ja' | 'tl' | 'ceb'); if no
-      // matching voice exists on this device (common for Bisaya), pickVoice
-      // returns the best/any match or null, and the utterance still speaks
-      // with the device default voice — it never fails silently.
       var langCode = bcpFor(lang);
       var v = pickVoice(langCode, gender, chosen, speaker);
-      // Speak sentence by sentence: long single utterances are where device voices
-      // sound flattest and most robotic, and some browsers garble them.
-      // Pitch stays at 1.0 — a real voice at its natural pitch. The old pitch-shift
-      // "fake male/female" fallback (0.75 / 1.25) is gone: it was the robotic sound.
+      // If v is null there is no natural voice of the correct gender for
+      // this language on this phone: the utterance still speaks with the
+      // device default (existing silent fallback) — never a robotic pick.
       var chunks = splitChunks(text, 160);
       chunks.forEach(function(c){
         if(!c.trim()) return;
@@ -1390,48 +1572,82 @@
       });
     }catch(e){ toast('Could not play voice'); }
   }
-  // Populate the exact-voice dropdowns from the device's real voice list, best match first
-  function fillVoiceSelect(sel, langCode, gender, chosenURI, speakerSide){
+  var voiceReplacementNotes = {};
+  function updateVoiceReplacedNote(){
+    var el = $('voiceReplacedNote'); if(!el) return;
+    var msgs = [];
+    Object.keys(voiceReplacementNotes).forEach(function(k){ if(voiceReplacementNotes[k]) msgs.push(voiceReplacementNotes[k]); });
+    if(msgs.length){ el.textContent = msgs.join(' '); el.hidden = false; }
+    else { el.textContent = ''; el.hidden = true; }
+  }
+  // Validate a saved exact choice against the filtered pool. Returns the
+  // URI to actually use ('auto' when the saved one must be replaced).
+  function validateSavedVoice(langCode, gender, chosenURI, sideKey, sideLabel){
+    if(!chosenURI || chosenURI==='auto') return 'auto';
+    // Voices not loaded yet (Chrome returns [] on first call, then fires
+    // onvoiceschanged): never replace a saved voice on an empty device list.
+    try{ var allV = window.speechSynthesis.getVoices() || []; if(!allV.length) return chosenURI; }catch(e){}
+    var filtered = filteredVoicePool(langCode, gender);
+    if(findVoiceInPool(filtered, chosenURI)) return chosenURI;
+    // Distinguish why, for an honest Settings note
+    var full = voicePool(langCode);
+    var savedFull = findVoiceInPool(full, chosenURI);
+    var reason = 'it is no longer available on this phone';
+    if(savedFull){
+      if(isRoboticVoice(savedFull) || !isNaturalVoice(savedFull)) reason = 'it was a robotic / low-quality voice';
+      else if(guessGender(savedFull)!==gender) reason = 'it did not match the selected ' + gender + ' gender';
+    }
+    voiceReplacementNotes[sideKey] = 'Note: ' + sideLabel + ' saved voice was replaced with Auto (natural ' + gender + ' default) because ' + reason + '.';
+    return 'auto';
+  }
+  // Populate one exact-voice dropdown from the FILTERED pool only.
+  function fillVoiceSelect(sel, langCode, gender, chosenURI, speakerSide, emptyEl, langName){
     if(!sel) return;
-    var pool = voicePool(langCode).slice().sort(function(a,b){ return scoreVoice(b, langCode, gender) - scoreVoice(a, langCode, gender); });
+    var pool = filteredVoicePool(langCode, gender).slice().sort(function(a,b){ return scoreVoice(b, langCode, gender) - scoreVoice(a, langCode, gender); });
     var prefName = preferredVoiceName(langCode, gender, speakerSide);
     var prefVoice = prefName ? findVoiceByName(pool, prefName) : null;
     sel.innerHTML = '';
-    var auto = document.createElement('option'); auto.value = 'auto'; auto.textContent = prefVoice ? 'Auto — your default (' + prefVoice.name + ')' : 'Auto — most natural voice'; sel.appendChild(auto);
+    if(!pool.length){
+      var voicesLoaded = true;
+      try{ voicesLoaded = !!((window.speechSynthesis.getVoices() || []).length); }catch(e){}
+      var auto0 = document.createElement('option'); auto0.value = 'auto'; auto0.textContent = voicesLoaded ? 'Auto — no natural ' + gender + ' voice available' : 'Auto — most natural ' + gender + ' voice'; sel.appendChild(auto0);
+      sel.value = 'auto';
+      if(emptyEl){
+        if(voicesLoaded){
+          emptyEl.textContent = 'No natural ' + gender + ' voice for ' + (langName || langCode) + ' on this phone — typing is most reliable';
+          emptyEl.hidden = false;
+        } else { emptyEl.textContent = ''; emptyEl.hidden = true; }
+      }
+      return;
+    }
+    if(emptyEl){ emptyEl.textContent = ''; emptyEl.hidden = true; }
+    var auto = document.createElement('option'); auto.value = 'auto'; auto.textContent = prefVoice ? 'Auto — your default (' + prefVoice.name + ')' : 'Auto — most natural ' + gender + ' voice'; sel.appendChild(auto);
     pool.forEach(function(v){
       var o = document.createElement('option'); o.value = v.voiceURI;
-      var g = guessGender(v.name);
       var isPref = prefVoice && (v.voiceURI===prefVoice.voiceURI || (v.name||'').toLowerCase()===prefName);
-      o.textContent = v.name + (g==='male' ? ' • Male' : (g==='female' ? ' • Female' : '')) + (isPref ? ' • Default' : '');
+      o.textContent = v.name + (gender==='male' ? ' • Male' : ' • Female') + (isPref ? ' • Default' : '');
       sel.appendChild(o);
     });
     if(chosenURI && chosenURI!=='auto'){
-      // Honour a saved exact choice if this device has it (by URI or by name);
-      // if it is missing on this device, show the preferred default / Auto instead of a blank.
-      var saved = null;
-      pool.forEach(function(v){ if(v.voiceURI===chosenURI) saved = v; });
-      if(!saved) saved = findVoiceByName(pool, chosenURI);
-      sel.value = saved ? saved.voiceURI : (prefVoice ? prefVoice.voiceURI : 'auto');
-      // If the saved voice is absent, keep state on 'auto' behaviour for speech
-      // (pickVoice already falls back); the dropdown showing the default makes
-      // what will actually be spoken visible to the user.
-      if(!saved && prefVoice){
-        // Display-only: do not overwrite the saved value here; pickVoice's
-        // preferred-then-Auto fallback decides speech. Keep select on pref
-        // so the user sees their default will be used.
-      }
+      var saved = findVoiceInPool(pool, chosenURI);
+      sel.value = saved ? saved.voiceURI : 'auto';
     } else {
-      // No saved exact voice: show the owner's default when available, else Auto.
-      sel.value = prefVoice ? prefVoice.voiceURI : 'auto';
+      sel.value = 'auto';
     }
   }
   function refreshVoiceSelects(){
     if(!('speechSynthesis' in window)) return;
     // Your messages are SPOKEN in the partner's language; the partner's
     // messages are spoken in YOUR language — each dropdown lists voices for
-    // its side's OUTPUT language.
-    fillVoiceSelect($('yourVoiceSelect'), partnerInfo().bcp, state.voiceEn, state.yourVoiceURI, 'en');
-    fillVoiceSelect($('partnerVoiceSelect'), youInfo().bcp, state.voiceJa, state.partnerVoiceURI, 'ja');
+    // its side's OUTPUT language, filtered to that side's gender + natural.
+    var yourBcp = partnerInfo().bcp, partnerBcp = youInfo().bcp;
+    var yourValid = validateSavedVoice(yourBcp, state.voiceEn, state.yourVoiceURI, 'you', 'Your');
+    if(yourValid !== state.yourVoiceURI){ state.yourVoiceURI = yourValid; saveSettings(); }
+    var partnerValid = validateSavedVoice(partnerBcp, state.voiceJa, state.partnerVoiceURI, 'partner', 'Partner');
+    if(partnerValid !== state.partnerVoiceURI){ state.partnerVoiceURI = partnerValid; saveSettings(); }
+    updateVoiceReplacedNote();
+    fillVoiceSelect($('yourVoiceSelect'), yourBcp, state.voiceEn, state.yourVoiceURI, 'en', $('yourVoiceEmpty'), partnerName());
+    fillVoiceSelect($('partnerVoiceSelect'), partnerBcp, state.voiceJa, state.partnerVoiceURI, 'ja', $('partnerVoiceEmpty'), youName());
   }
   $('yourVoiceSelect').addEventListener('change', function(){ state.yourVoiceURI = this.value; saveSettings(); speak(partnerInfo().sample, state.partnerLang, 'en'); });
   $('partnerVoiceSelect').addEventListener('change', function(){ state.partnerVoiceURI = this.value; saveSettings(); speak(youInfo().sample, state.youLang, 'ja'); });
@@ -1442,7 +1658,7 @@
     opts = opts || {};
     if(emptyState) emptyState.style.display='none';
     var isEn = speaker==='en'; // side id: 'en' = YOU side, 'ja' = PARTNER side
-    var div = document.createElement('div'); div.className = 'msg ' + (isEn?'en':'ja') + (opts.isError ? ' error' : '');
+    var div = document.createElement('div'); div.className = 'msg ' + (isEn?'en':'ja') + (opts.isError ? ' error' : '') + (opts.grammarFixed ? ' has-grammar' : '');
     if(opts.isError) div.setAttribute('role','alert');
     var yi = youInfo(), pi = partnerInfo();
     var srcLang = speakerLangCode(speaker);
@@ -1472,6 +1688,12 @@
       div.appendChild(tb);
     }
 
+    if(!opts.isError && opts.grammarFixed){
+      var fb = document.createElement('span'); fb.className='badge grammar-badge';
+      fb.textContent = '✏️ Grammar fixed';
+      div.appendChild(fb);
+    }
+
     if(!opts.isError && opts.glossaryHits){
       var gb = document.createElement('span'); gb.className='badge';
       gb.textContent = '📖 Glossary protected — official paperwork term';
@@ -1484,7 +1706,7 @@
       var fullClean = srcLang==='en';
       var badge = document.createElement('span'); badge.className='badge'; badge.textContent = fullClean ? '✨ Smart Cleaned — meaning only' : '✨ Light cleaned — softeners & nuance kept'; div.appendChild(badge);
       var cl = document.createElement('div'); cl.className='cleaned';
-      var lab = document.createElement('label'); lab.textContent = fullClean ? 'Cleaned original (English)' : 'Light-cleaned original (' + langInfo(srcLang).name + ')'; cl.appendChild(lab);
+      var lab = document.createElement('label'); lab.textContent = opts.grammarFixed ? 'Grammar-fixed original (English)' : (fullClean ? 'Cleaned original (English)' : 'Light-cleaned original (' + langInfo(srcLang).name + ')'); cl.appendChild(lab);
       var p = document.createElement('p'); p.textContent = cleaned; cl.appendChild(p); div.appendChild(cl);
     }
     var rawDiv = document.createElement('div'); rawDiv.className='raw';
@@ -1523,8 +1745,19 @@
     var prot = glossaryProtect(raw);
     var cleanedObj = doClean(prot.text, from);
     var cleanedProtected = cleanedObj.text;
-    var cleaned = glossaryRestore(cleanedProtected, 'source', prot.hits);
     state.busy = true; translateBtn.disabled = true; translateBtn.textContent = state.cleanMode ? '⏳ Translating…' : '⏳ Cleaning & translating…'; statusText.textContent='Translating the cleaned meaning…'; statusEl.classList.remove('status-error'); if(typeof updateLangPills === 'function') updateLangPills();
+    // Grammar fix — English source only, after Smart Clean, while glossary
+    // tokens are still placeholders. Silent fallback: any failure leaves
+    // cleanedProtected unchanged and translation proceeds normally.
+    var grammarCorrections = 0;
+    if(state.grammarFix && from==='en'){
+      statusText.textContent = 'Checking English grammar…';
+      var gRes = await fixEnglishGrammar(cleanedProtected);
+      if(gRes && typeof gRes.text === 'string'){ cleanedProtected = gRes.text; grammarCorrections = gRes.corrections || 0; }
+      statusText.textContent = 'Translating the cleaned meaning…';
+    }
+    var cleaned = glossaryRestore(cleanedProtected, 'source', prot.hits);
+    var wasCleanedOrFixed = (cleaned!==raw);
     try{
       var translation;
       try{ translation = await translateText(cleanedProtected, from, to); }
@@ -1536,14 +1769,14 @@
       // between English / Tagalog / Bisaya.
       var finalText = glossaryRestore(translation.trim(), to, prot.hits);
       if(to==='ja') finalText = applyToneJa(finalText, state.tone); // politeness applies whenever the OUTPUT is Japanese, either direction
-      addMessage(speaker, raw, cleaned, finalText, state.clean && (cleaned!==raw), to==='ja' ? state.tone : null, { glossaryHits: prot.hits.length });
+      addMessage(speaker, raw, cleaned, finalText, wasCleanedOrFixed, to==='ja' ? state.tone : null, { glossaryHits: prot.hits.length, grammarFixed: grammarCorrections>0, grammarCount: grammarCorrections });
       inputBox.value=''; cleanPreview.classList.remove('show'); statusText.textContent = readyText(); toast('✓ Translated — tap 🔊 to hear it again');
     }catch(e){
       // Failure path: render a visually distinct ERROR card. The error string is never
       // passed as a translation — addMessage is told isError, so it gets no 🔊/📋
       // buttons and is never spoken. The user's cleaned text stays visible on the card
       // AND in the input box (not cleared), so they can retry with one tap.
-      addMessage(speaker, raw, cleaned, 'Could not translate right now — check your internet connection, then tap “I’m Done” to try again. Your words are kept in the box above.', state.clean && (cleaned!==raw), null, { isError:true });
+      addMessage(speaker, raw, cleaned, 'Could not translate right now — check your internet connection, then tap “I’m Done” to try again. Your words are kept in the box above.', wasCleanedOrFixed, null, { isError:true, grammarFixed: grammarCorrections>0 });
       statusText.textContent='Translation failed — check internet, then try again';
       statusEl.classList.add('status-error');
       toast('⚠️ Translation failed — your text is still in the box, tap “I’m Done” to retry');
@@ -1658,6 +1891,8 @@
   // buttons to match, WITHOUT firing sample speech or toasts.
   $('cleanOn').classList.toggle('active', state.clean);
   $('cleanOff').classList.toggle('active', !state.clean);
+  if(typeof updateGrammarToggle === 'function') updateGrammarToggle();
+  else { var go=$('grammarOn'), gf=$('grammarOff'); if(go) go.classList.toggle('active', !!state.grammarFix); if(gf) gf.classList.toggle('active', !state.grammarFix); }
   $('voiceEnMale').classList.toggle('active', state.voiceEn==='male');
   $('voiceEnFemale').classList.toggle('active', state.voiceEn==='female');
   $('voiceJaMale').classList.toggle('active', state.voiceJa==='male');
