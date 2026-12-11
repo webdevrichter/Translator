@@ -259,7 +259,7 @@
       <p>Tap <b>English</b> or <b>Japanese</b> above to start talking, tap the same one again to stop and translate — or type and tap “I’m Done”. Rambling is fine, Smart Clean tidies it first:<br><em>“Um, so, like, I, I want to, you know, I want to go to the station, the station please”</em><br>becomes <b>“I want to go to the station, please.”</b> → 駅に行きたいです。</p>
     </div>
   </div>
-    <button class="latest-btn" id="latestBtn" hidden>↓ Latest · Speak</button>
+    <button class="latest-btn" id="latestBtn" hidden aria-label="Go to the latest message and speak it again">↓ Latest · Speak</button>
     </div>
 
   <div class="pinned-controls" id="pinnedControls">
@@ -356,7 +356,7 @@
   <p class="label">Voices — how each person sounds when a translation is spoken aloud</p>
   <div class="voice-rows">
     <div class="voice-row">
-      <span class="vname">🇺🇸 You<small id="yourVoiceSub">Your voice — how your messages sound in Japanese</small></span>
+      <span class="vname"><span id="yourVoiceFlag">🇺🇸</span> You<small id="yourVoiceSub">Your voice — how your messages sound in Japanese</small></span>
       <div class="vswitch" role="group" aria-label="Your voice">
         <button id="voiceEnMale" class="active">♂ Male</button>
         <button id="voiceEnFemale">♀ Female</button>
@@ -372,7 +372,7 @@
       <button class="pill-btn" id="partnerVoicePreview">▶ Test voice</button>
     </div>
   </div>
-  <p class="voice-note">Voices are automatic — your side uses a male voice, the other side a female voice, picked from the best natural voices on this phone.</p>
+  <p class="voice-note" id="voiceNote">Voices are automatic — your side uses a male voice, the other side a female voice, picked from the best natural voices on this phone.</p>
 
   <div id="toneSection">
   <p class="label">Japanese tone — how translations INTO Japanese sound</p>
@@ -495,77 +495,121 @@
   function toast(msg){ toastEl.textContent = msg; toastEl.classList.add('show'); setTimeout(function(){ toastEl.classList.remove('show'); }, 2600); }
 
   // ---------- SMART CLEAN ----------
-  var EN_FILLERS = ['you know','i mean','a lot of','you see','well','um','uh','uhm','er','ah','like','actually','basically','literally','so','right'];
   // Hedges that carry MEANING (uncertainty) are NEVER removed: 'kind of', 'sort of',
   // 'maybe', 'perhaps', 'might', 'not sure', 'I think', 'probably' — stripping them
   // would change what the speaker meant. Only pure fillers/repeats are cleaned.
-  // Note: 'like'/'so' removal is conservative — only when filler-like (surrounded by commas/spaces at clause edges) handled below
+  // MEANING-SAFE RULE (QA fix): a phrase that CAN carry meaning ('you know',
+  // 'you see', 'I mean') is removed ONLY when it is clearly set off as filler —
+  // comma-parenthetical (", you know,"), sentence-start with a comma
+  // ("You know, ..."), or trailing after a comma ("..., you know."). Without
+  // those commas it is real content and stays: "Do you know the way?",
+  // "Can you see it?", "I mean it", "What I mean is..." are never touched.
+  // REPEATS (QA fix): only IMMEDIATELY repeated words/phrases/clauses/sentences
+  // are deduped (a stutter or restart). A phrase repeated later in the sentence
+  // is legitimate ("I want to go to Tokyo and I want to go to Osaka") and stays.
   function dedupeNgrams(str){
     function norm(w){ return w.toLowerCase().replace(/[^a-z0-9']/g,''); }
-    var result = str;
+    var words = str.split(' ');
     for(var n=3;n>=2;n--){
-      var words = result.split(' '); var seen = {}; var out = [];
-      for(var k=0;k<words.length;k++){
-        out.push(words[k]);
-        if(out.length>=n){
-          var gram = out.slice(out.length-n).map(norm).join(' ');
-          if(gram.replace(/ /g,'') && seen[gram]){ out.splice(out.length-n, n); }
-          else { seen[gram]=true; }
-        }
+      var i = 0;
+      while(i + 2*n <= words.length){
+        var a = words.slice(i, i+n).map(norm).join(' ');
+        var b = words.slice(i+n, i+2*n).map(norm).join(' ');
+        // Adjacent identical blocks only ("I want to I want to go",
+        // "the station, the station please") — never a later repeat.
+        if(a.replace(/ /g,'') && a === b){ words.splice(i+n, n); }
+        else { i++; }
       }
-      result = out.join(' ');
     }
-    return result;
+    return words.join(' ');
   }
+  // Doubled words that are legitimate English, never a stutter:
+  // "had had", "that that", "very very", "no no", "what it is is...", etc.
+  var EN_LEGIT_DOUBLES = {'had':1,'that':1,'very':1,'really':1,'so':1,'no':1,'yes':1,'ha':1,'is':1,'can':1,'will':1,'may':1,'more':1,'long':1};
   function cleanEnglish(raw){
     var original = raw;
     var t = raw.replace(/\s+/g,' ').trim();
     var removed = 0;
     // Remove explicit hesitation sounds anywhere
     t = t.replace(/\b(uh+|um+|uhm+|er+|ah+|hmm+)\b/gi, function(){ removed++; return ' '; });
-    // Remove filler phrases (comma-surrounded or sentence-start).
+    // Remove filler phrases ONLY in clearly set-off filler positions.
     // 'kind of' / 'sort of' are deliberately NOT in this list: they are hedges that
     // signal uncertainty ("I'm kind of tired" ≠ "I'm tired"), so they are preserved.
-    var phrases = ['you know','i mean','you see'];
+    var phrases = ['you know what i mean','you know','i mean','you see'];
     phrases.forEach(function(p){
-      var re = new RegExp(',?\\s*\\b'+p.replace(/ /g,'\\s+')+'\\b\\s*,?','gi');
-      t = t.replace(re, function(){ removed++; return ' '; });
+      var core = p.replace(/ /g,'\\s+');
+      // ", you know," parenthetical
+      t = t.replace(new RegExp('\\s*,\\s*\\b'+core+'\\b\\s*,\\s*','gi'), function(){ removed++; return ' '; });
+      // Sentence-start "You know, ..." / "I mean, ..."
+      t = t.replace(new RegExp('(^|[.!?]\\s*)'+core+'\\b\\s*,\\s*','gi'), function(m,p1){ removed++; return p1; });
+      // Trailing "..., you know." / "..., you know" at the very end
+      t = t.replace(new RegExp('\\s*,\\s*\\b'+core+'\\b\\s*(?=[.!?]|$)','gi'), function(){ removed++; return ''; });
     });
+    // Sentence-start "I mean" directly followed by a new clause ("I mean I
+    // need...") is a restart filler; "I mean it / I mean to go / I mean what
+    // I say" carry meaning and are kept by the lookahead.
+    t = t.replace(/(^|[.!?]\s*)i\s+mean\s+(?=(?:i|you|he|she|it|we|they)\s)/gi, function(m,p1){ removed++; return p1; });
     // Filler 'like' when not a verb: ", like," or sentence-start "like"
     t = t.replace(/(^|,\s*)like\s+/gi, function(m,p1){ removed++; return p1; });
-    t = t.replace(/\s+like\s*,\s*/gi, function(){ removed++; return ', '; });
-    // Remove repeated words, even with a comma between ("I, I want" / "want want")
-    t = t.replace(/\b(\w+)([,\s]+\1\b)+/gi, '$1');
+    t = t.replace(/\s+like\s*,\s*/gi, function(m, offset, whole){
+      // "I would like, ..." — 'like' is the verb there, never remove it.
+      if(/(would|i'd|we'd|you'd|he'd|she'd|they'd)\s*$/i.test(whole.slice(0, offset))) return m;
+      removed++; return ', ';
+    });
+    // Remove immediately repeated words, even with a comma between
+    // ("I, I want" / "want want") — except legitimate doubles (above).
+    t = t.replace(/\b(\w+)([,\s]+\1\b)+/gi, function(m, w){
+      if(EN_LEGIT_DOUBLES[w.toLowerCase()]) return m;
+      removed++; return w;
+    });
     // Normalize spaces/punct
     t = t.replace(/\s+/g,' ').replace(/\s+([,.!?])/g,'$1').replace(/,\s*,+/g,',').trim();
-    // Per-sentence: clean clauses — drop filler-only clauses, duplicate clauses, and false-start fragments that a later clause completes
-    var fillerClause = {'so':1,'well':1,'like':1,'um':1,'uh':1,'okay':1,'ok':1,'and so':1,'you know':1,'i mean':1};
+    // Per-sentence: clean clauses — drop filler-only clauses, IMMEDIATELY
+    // repeated clauses, and a false-start fragment the NEXT clause completes.
+    var fillerClause = {'so':1,'well':1,'like':1,'um':1,'uh':1,'okay':1,'ok':1,'and so':1,'you know':1,'i mean':1,'you see':1};
     var parts = t.match(/[^.!?]+[.!?]*\s*/g) || [t];
     var cleanedParts = parts.map(function(s){
       var pm = s.match(/[.!?]\s*$/); var punct = pm ? pm[0].trim() : '';
       var body = s.replace(/[.!?]\s*$/,'').trim(); if(!body) return '';
       var clauses = body.split(',').map(function(c){ return c.trim(); }).filter(function(c){ return c.length; });
       clauses = clauses.filter(function(c){ if(fillerClause[c.toLowerCase()]){ removed++; return false; } return true; });
-      var seenC = {}, outC = [];
-      clauses.forEach(function(c){ var k = c.toLowerCase(); if(seenC[k]){ removed++; return; } seenC[k] = true; outC.push(c); });
+      var outC = [];
+      clauses.forEach(function(c){
+        // Only an immediate repeat is a restart; the same clause later in
+        // the sentence is the speaker saying it again on purpose.
+        if(outC.length && outC[outC.length-1].toLowerCase() === c.toLowerCase()){ removed++; return; }
+        outC.push(c);
+      });
       outC = outC.filter(function(c, i){
-        var k = c.toLowerCase();
-        for(var j=0;j<outC.length;j++){ if(j!==i){ var k2 = outC[j].toLowerCase(); if(k2.indexOf(k)===0 && k2.length>k.length && k.split(' ').length < k2.split(' ').length){ removed++; return false; } } }
+        if(i+1 >= outC.length) return true;
+        var k = c.toLowerCase(), k2 = outC[i+1].toLowerCase();
+        // False start: this fragment is the word-boundary opening of the
+        // very next clause, which restarts and completes it.
+        if(k2.length > k.length && k2.indexOf(k+' ') === 0){ removed++; return false; }
         return true;
       });
       var joined = dedupeNgrams(outC.join(', '));
       return (joined + punct).trim();
     }).filter(function(s){ return s.length; });
-    // Dedupe whole sentences + drop a short sentence that a longer one completes
-    var seen = {}, out = [];
+    // Dedupe a sentence only when it immediately repeats the previous one
+    // (emphatic one-word repeats like "Help! Help!" / "No. No." are kept),
+    // and drop a short fragment only when the NEXT sentence completes it.
+    var emphatic = {'no':1,'yes':1,'help':1,'stop':1,'wow':1,'really':1,'please':1,'wait':1};
+    var out = [];
     cleanedParts.forEach(function(s){
       var key = s.toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
-      if(!key || seen[key]) { if(key) removed++; return; }
-      seen[key] = true; out.push(s);
+      if(!key) return;
+      if(out.length){
+        var prevKey = out[out.length-1].toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
+        if(prevKey === key && !emphatic[key]){ removed++; return; }
+      }
+      out.push(s);
     });
     out = out.filter(function(s, i){
+      if(i+1 >= out.length) return true;
       var k = s.toLowerCase().replace(/[^a-z0-9 ]/g,'').trim();
-      for(var j=0;j<out.length;j++){ if(j!==i){ var k2 = out[j].toLowerCase().replace(/[^a-z0-9 ]/g,'').trim(); if(k2.indexOf(k)===0 && k2.length>k.length+4 && k.split(' ').length<=4){ removed++; return false; } } }
+      var k2 = out[i+1].toLowerCase().replace(/[^a-z0-9 ]/g,'').trim();
+      if(k.split(' ').length<=4 && k2.length>k.length+4 && k2.indexOf(k+' ')===0){ removed++; return false; }
       return true;
     });
     var result = out.join(' ').replace(/\s+/g,' ').replace(/\s+([,.!?])/g,'$1').trim();
@@ -659,8 +703,15 @@
       // trailing ", ano" at sentence end
       t = t.replace(new RegExp(',\\s*'+fw+'\\s*([.!?]|$)','gi'), function(m,p1){ removed++; return p1||''; });
     }
-    // Immediate repeated words ("gusto gusto ko" -> "gusto ko"), comma-tolerant
-    t = t.replace(/\b([\w’']+)([,\s]+\1\b)+/gi, '$1');
+    // Immediate repeated words ("gusto gusto ko" -> "gusto ko"), comma-tolerant.
+    // Legitimate reduplications are meaning, not stutters, and stay:
+    // isa isa (one by one), dahan dahan (slowly), unti unti (little by
+    // little), araw araw / gabi gabi (every day/night), etc.
+    var legitRedup = {'isa':1,'dahan':1,'unti':1,'araw':1,'gabi':1,'tao':1,'sari':1,'halo':1,'kanya':1,'sama':1,'tago':1,'bago':1};
+    t = t.replace(/\b([\w’']+)([,\s]+\1\b)+/gi, function(m, w){
+      if(legitRedup[w.toLowerCase()]) return m;
+      removed++; return w;
+    });
     t = t.replace(/\s+/g,' ').replace(/\s+([,.!?])/g,'$1').replace(/,\s*,+/g,',').replace(/^,\s*/,'').trim();
     // Drop a clause only when it immediately repeats the previous clause
     var parts = t.match(/[^.!?]+[.!?]*/g) || [t];
@@ -941,6 +992,7 @@
     var jf = $('pickJaFlag'); if(jf) jf.textContent = pi.flag;
     var jt = $('pickJaTitle'); if(jt) jt.textContent = state.partnerLang==='ja' ? 'Partner • 相手' : 'Partner';
     var js = $('pickJaSub'); if(js) js.textContent = 'Speak ' + pi.name + ' → ' + yi.name;
+    var yf = $('yourVoiceFlag'); if(yf) yf.textContent = yi.flag;
     var yv = $('yourVoiceSub'); if(yv) yv.textContent = 'Your voice — how your messages sound in ' + pi.name;
     var pv = $('partnerVoiceSub'); if(pv) pv.textContent = 'Their voice — how their messages sound in ' + yi.name;
     var pf = $('partnerVoiceFlag'); if(pf) pf.textContent = pi.flag;
@@ -1006,6 +1058,7 @@
     statusEl.classList.remove('listening','status-error');
     statusText.textContent = readyText();
     if(latestBtn) latestBtn.hidden = true;
+    if(typeof lastSpokenMessage !== 'undefined') lastSpokenMessage = null;
     feed.scrollTop = 0;
     if(typeof updateLangPills === 'function') updateLangPills();
     toast('Conversation cleared');
@@ -1223,6 +1276,12 @@
   $('flipBtn').addEventListener('click', function(){ state.flipped=!state.flipped; $('composerCard').classList.toggle('flip', state.flipped); toast(state.flipped ? 'Flipped for the person across from you' : 'Back to normal view'); });
 
   // ---------- VOICE GENDER PICKERS ----------
+  // The Settings voice note always reflects the CURRENT Male/Female choices
+  // (QA fix: it was hard-coded "your side male, other side female").
+  function updateVoiceNote(){
+    var note = $('voiceNote'); if(!note) return;
+    note.textContent = 'Voices are automatic — your side uses a ' + state.voiceEn + ' voice, the other side a ' + state.voiceJa + ' voice, picked from the best natural voices on this phone.';
+  }
   function setVoice(side, gender){
     if(side==='en'){
       // Gender is now the ONLY voice control: the actual voice is picked
@@ -1231,7 +1290,7 @@
       $('voiceEnMale').classList.toggle('active', gender==='male');
       $('voiceEnFemale').classList.toggle('active', gender==='female');
       toast(gender==='male' ? '♂ Your voice: Male' : '♀ Your voice: Female');
-      saveSettings();
+      saveSettings(); updateVoiceNote();
       // Your messages are heard in the partner's language, so the sample is in
       // that language — exactly how you will sound
       speak(partnerInfo().sample, state.partnerLang, 'en');
@@ -1240,7 +1299,7 @@
       $('voiceJaMale').classList.toggle('active', gender==='male');
       $('voiceJaFemale').classList.toggle('active', gender==='female');
       toast(gender==='male' ? '♂ Partner voice: Male' : '♀ Partner voice: Female');
-      saveSettings();
+      saveSettings(); updateVoiceNote();
       // Partner messages are heard in YOUR language, so the sample is in it
       speak(youInfo().sample, state.youLang, 'ja');
     }
@@ -1312,7 +1371,14 @@
   function toCasualSent(s){
     if(!s) return s;
     if(/ありがとうございます$/.test(s)) return s.replace(/ありがとうございます$/,'ありがとう');
-    if(/でございます$/.test(s)){ var bg=s.slice(0,-5); return /い$/.test(bg) ? bg : bg+'だ'; }
+    if(/おはようございます$/.test(s)) return s.replace(/おはようございます$/,'おはよう');
+    // ございます family BEFORE the verb loops below: ございません/ございます
+    // end in いません/います, which the いる verb rule would mangle into
+    // ございない/ございる.
+    if(/ではございません$/.test(s)) return s.replace(/ではございません$/,'ではない');
+    if(/でございます$/.test(s)){ var bg=s.slice(0,-6); return /い$/.test(bg) ? bg : bg+'だ'; } // でございます is 6 chars: 学生でございます → 学生だ
+    if(/ございません$/.test(s)) return s.replace(/ございません$/,'ない');
+    if(/がございます$/.test(s)) return s.replace(/がございます$/,'がある');
     var i, v, p;
     for(i=0;i<VERB_KEYS.length;i++){ v=VERB_KEYS[i]; p=VERB_POLITE[v];
       var np2 = p.replace(/ます$/,'ませんでした');
@@ -1342,11 +1408,19 @@
     if(/てください$/.test(s)) return s.replace(/てください$/,'ていただけますでしょうか');
     if(/でください$/.test(s)) return s.replace(/でください$/,'でいただけますでしょうか');
     if(/ください$/.test(s)) return s.replace(/ください$/,'いただけますでしょうか');
-    // Formal (丁重語) upgrades so Formal is audibly distinct from Polite, not identical:
+    // Formal (丁重語) upgrades so Formal is audibly distinct from Polite, not identical.
+    // QA fix — ONLY conversions that are always correct modern Japanese:
+    //   noun/な-adjective です → でございます (学生です → 学生でございます)
+    //   あります/ありません → ございます/ございません
+    // い-adjective and auxiliary endings (高いです, 行きたいです, ほしいです,
+    // 分からないです) are left exactly as polite です: the old blanket
+    // いです → うございます rule produced broken Japanese (行きたいです →
+    // 行きたうございます, 分からないです → 分からございません), and the
+    // classical adjective form is not used in modern formal speech anyway.
+    if(/(じゃ|では)ありません$/.test(s)) return s.replace(/(じゃ|では)ありません$/,'ではございません');
+    if(/(じゃ|では)ないです$/.test(s)) return s.replace(/(じゃ|では)ないです$/,'ではございません');
     if(/ありません$/.test(s)) return s.replace(/ありません$/,'ございません'); // あります→ございます family
     if(/あります$/.test(s)) return s.replace(/あります$/,'ございます');
-    if(/ないです$/.test(s)) return s.replace(/ないです$/,'ございません');
-    if(/いです$/.test(s)) return s.slice(0,-3) + 'うございます'; // 高いです → 高うございます (classical polite adjective form)
     if(/です$/.test(s)){ var b=s.slice(0,-2); if(!/い$/.test(b)) return b+'でございます'; }
     return s;
   }
@@ -1387,17 +1461,36 @@
     sents.forEach(function(s){ if((cur+s).length>max && cur){ chunks.push(cur); cur=s; } else cur+=s; });
     if(cur) chunks.push(cur); return chunks;
   }
+  // A translation service's own warning/error text is NEVER a translation:
+  // it must not be displayed as one and must never be spoken aloud. (QA fix:
+  // MyMemory puts its quota warning — "MYMEMORY WARNING: YOU USED ALL
+  // AVAILABLE FREE TRANSLATIONS FOR TODAY" — in translatedText with a
+  // non-200 responseStatus, and the old code returned it as the result.)
+  function isServiceWarningText(text){
+    if(!text || typeof text !== 'string') return true;
+    return /MYMEMORY WARNING|YOU USED ALL AVAILABLE FREE TRANSLATIONS|QUERY LENGTH LIMIT EXCEEDED|NO QUERY SPECIFIED|PLEASE SELECT TWO DISTINCT LANGUAGES|INVALID (EMAIL|SOURCE LANGUAGE|TARGET LANGUAGE)|TOO MANY REQUESTS|RATE LIMIT EXCEEDED/i.test(text);
+  }
   async function translateChunk(text, from, to){
     // Primary: MyMemory (CORS-enabled, free)
     try{
       var url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + encodeURIComponent(from+'|'+to);
       var r = await fetch(url); var j = await r.json();
-      if(j && j.responseData && j.responseData.translatedText && !/QUERY LENGTH LIMIT|INVALID/i.test(j.responseData.translatedText)) return j.responseData.translatedText;
+      var status = j && j.responseStatus != null ? Number(j.responseStatus) : 0;
+      var translated = j && j.responseData ? j.responseData.translatedText : null;
+      // Accept ONLY a real success: HTTP ok, service status 200, non-empty
+      // text, and not the service's own quota/error warning.
+      if(r.ok && status === 200 && translated && translated.trim() && !isServiceWarningText(translated)) return translated;
     }catch(e){}
-    // Fallback: Google gtx endpoint
+    // Fallback: Google gtx endpoint — validated the same way, so an error
+    // page or warning can never slip through as a "translation" either.
     var url2 = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + from + '&tl=' + to + '&dt=t&q=' + encodeURIComponent(text);
-    var r2 = await fetch(url2); var j2 = await r2.json();
-    return j2[0].map(function(x){ return x[0]; }).join('');
+    var r2 = await fetch(url2);
+    if(!r2.ok) throw new Error('translation service error ' + r2.status);
+    var j2 = await r2.json();
+    if(!j2 || !Array.isArray(j2[0])) throw new Error('unexpected translation response');
+    var out = j2[0].map(function(x){ return x && typeof x[0] === 'string' ? x[0] : ''; }).join('');
+    if(!out.trim() || isServiceWarningText(out)) throw new Error('empty or warning translation response');
+    return out;
   }
   async function translateText(text, from, to){
     var chunks = splitChunks(text, 420); var out=[];
@@ -1405,7 +1498,19 @@
     return out.join(' ');
   }
 
-  // Offline fallback for the built-in quick phrases / common lines if network fails
+  // Offline fallback for the built-in quick phrases if the network/service
+  // fails: the phrase table (defined below, ready before any tap) knows the
+  // wording in all four languages, so a quick phrase still works in ANY
+  // pair — including Tagalog↔Bisaya — with no service at all.
+  function offlinePhrase(text, from, to){
+    if(typeof phrases === 'undefined' || !phrases) return null;
+    var norm = function(s){ return String(s||'').trim().toLowerCase().replace(/\s+/g,' '); };
+    var want = norm(text);
+    for(var i=0;i<phrases.length;i++){
+      if(phrases[i][from] && norm(phrases[i][from]) === want && phrases[i][to]) return phrases[i][to];
+    }
+    return null;
+  }
   var OFFLINE = {
     'I want to go to the station, please.':'駅に行きたいです。','Thank you very much.':'ありがとうございます。','Excuse me, where is the bathroom?':'すみません、トイレはどこですか？','How much is this?':'これはいくらですか？','Please speak slowly.':'ゆっくり話してください。','Nice to meet you.':'はじめまして。よろしくお願いします。',
     '駅に行きたいです。':'I want to go to the station, please.','ありがとうございます。':'Thank you very much.','すみません、トイレはどこですか？':'Excuse me, where is the bathroom?','これはいくらですか？':'How much is this?','ゆっくり話してください。':'Please speak slowly.'
@@ -1562,6 +1667,8 @@
   $('yourVoicePreview').addEventListener('click', function(){ speak(partnerInfo().sample, state.partnerLang, 'en'); });
   $('partnerVoicePreview').addEventListener('click', function(){ speak(youInfo().sample, state.youLang, 'ja'); });
 
+  // The latest real (non-error) translation, for the "↓ Latest · Speak" button.
+  var lastSpokenMessage = null;
   function addMessage(speaker, raw, cleaned, translation, wasCleaned, tone, opts){
     opts = opts || {};
     if(emptyState) emptyState.style.display='none';
@@ -1583,7 +1690,27 @@
       var speakBtn = document.createElement('button'); speakBtn.className='icon-btn'; speakBtn.textContent='🔊'; speakBtn.setAttribute('aria-label','Listen to translation');
       speakBtn.addEventListener('click', function(){ speak(translation, targetLang, speaker); });
       var copyBtn = document.createElement('button'); copyBtn.className='icon-btn'; copyBtn.textContent='📋'; copyBtn.setAttribute('aria-label','Copy translation');
-      copyBtn.addEventListener('click', function(){ if(navigator.clipboard) navigator.clipboard.writeText(translation); toast('Translation copied'); });
+      copyBtn.addEventListener('click', function(){
+        // Honest feedback (QA fix): "copied" only after a copy that really
+        // succeeded — clipboard API first, legacy selection fallback second.
+        function legacyCopy(){
+          try{
+            var ta = document.createElement('textarea');
+            ta.value = translation; ta.setAttribute('readonly','');
+            ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select();
+            var ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            return ok;
+          }catch(e){ return false; }
+        }
+        function done(ok){ toast(ok ? 'Translation copied' : 'Copy failed — long-press the translation to copy it'); }
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(translation).then(function(){ done(true); }, function(){ done(legacyCopy()); });
+        } else {
+          done(legacyCopy());
+        }
+      });
       acts.appendChild(speakBtn); acts.appendChild(copyBtn); head.appendChild(acts);
     }
     div.appendChild(head);
@@ -1623,7 +1750,10 @@
 
     feed.appendChild(div);
     scrollFeedToBottom(false);
-    if(!opts.isError) speak(translation, targetLang, speaker);
+    if(!opts.isError){
+      lastSpokenMessage = { text: translation, lang: targetLang, speaker: speaker };
+      speak(translation, targetLang, speaker);
+    }
   }
 
   // ---------- FEED SCROLL (newest at the bottom, like a chat app) ----------
@@ -1638,7 +1768,11 @@
     });
   }
   if(feed) feed.addEventListener('scroll', updateLatestBtn, { passive:true });
-  if(latestBtn) latestBtn.addEventListener('click', function(){ scrollFeedToBottom(true); setTimeout(function(){ try{ inputBox.focus({ preventScroll:true }); }catch(e){ inputBox.focus(); } }, 250); });
+  if(latestBtn) latestBtn.addEventListener('click', function(){
+    // The label promises both: jump to the latest message AND speak it again.
+    scrollFeedToBottom(true);
+    if(lastSpokenMessage) speak(lastSpokenMessage.text, lastSpokenMessage.lang, lastSpokenMessage.speaker);
+  });
 
   async function onTranslate(){
     var raw = inputBox.value.trim(); if(!raw || state.busy) return;
@@ -1669,8 +1803,8 @@
     try{
       var translation;
       try{ translation = await translateText(cleanedProtected, from, to); }
-      catch(e){ translation = ((from==='en'&&to==='ja')||(from==='ja'&&to==='en')) ? (OFFLINE[cleaned] || null) : null; if(!translation) throw e; }
-      if(!translation || !translation.trim()) throw new Error('empty');
+      catch(e){ translation = offlinePhrase(cleaned, from, to) || (((from==='en'&&to==='ja')||(from==='ja'&&to==='en')) ? (OFFLINE[cleaned] || null) : null); if(!translation) throw e; }
+      if(!translation || !translation.trim() || isServiceWarningText(translation)) throw new Error('empty or service warning');
       // Restore the glossary terms into the finished translation: official
       // Japanese term when translating INTO Japanese; romaji + short gloss
       // when a Japanese official term is translated OUT; romaji as-is
@@ -1742,13 +1876,18 @@
   micBtn.addEventListener('click', function(){ setLastUsed(state.speaker); if(listening){ stopListening(); } else { startListening(state.speaker); } });
 
   // ---------- QUICK PHRASES ----------
+  // Built-in phrases exist in ALL FOUR languages (QA fix: a Tagalog↔Bisaya
+  // pair used to load the ENGLISH text and translate it as if it were
+  // Tagalog/Bisaya). The phrase always starts in the current speaker's
+  // actual language, so cleanup, grammar and translation all see the
+  // language the words really are.
   var phrases = [
-    {en:'Nice to meet you.', ja:'はじめまして。よろしくお願いします。', show:'Nice to meet you'},
-    {en:'Thank you very much.', ja:'ありがとうございます。', show:'Thank you very much'},
-    {en:'Excuse me, where is the bathroom?', ja:'すみません、トイレはどこですか？', show:'Where is the bathroom?'},
-    {en:'How much is this?', ja:'これはいくらですか？', show:'How much is this?'},
-    {en:'Please speak slowly.', ja:'ゆっくり話してください。', show:'Please speak slowly'},
-    {en:'I want to go to the station, please.', ja:'駅に行きたいです。', show:'I want to go to the station'}
+    {en:'Nice to meet you.', ja:'はじめまして。よろしくお願いします。', tl:'Ikinagagalak ko po kayong makilala.', ceb:'Nalipay ko nga nakaila kanimo.', show:'Nice to meet you'},
+    {en:'Thank you very much.', ja:'ありがとうございます。', tl:'Maraming salamat po.', ceb:'Daghang salamat.', show:'Thank you very much'},
+    {en:'Excuse me, where is the bathroom?', ja:'すみません、トイレはどこですか？', tl:'Paumanhin po, nasaan po ang banyo?', ceb:'Pasayloa ko, asa ang kasilyas?', show:'Where is the bathroom?'},
+    {en:'How much is this?', ja:'これはいくらですか？', tl:'Magkano po ito?', ceb:'Tagpila ni?', show:'How much is this?'},
+    {en:'Please speak slowly.', ja:'ゆっくり話してください。', tl:'Magsalita po kayo nang dahan-dahan, pakiusap.', ceb:'Palihug sulti og hinay-hinay.', show:'Please speak slowly'},
+    {en:'I want to go to the station, please.', ja:'駅に行きたいです。', tl:'Gusto ko pong pumunta sa istasyon.', ceb:'Gusto ko moadto sa estasyon, palihug.', show:'I want to go to the station'}
   ];
   var phWrap = $('phrases');
   var phraseBtns = [];
@@ -1761,24 +1900,23 @@
       stopListening();
       $('settingsPanel').hidden = true; $('settingsBtn').textContent = '⚙ Settings'; $('settingsBtn').setAttribute('aria-expanded','false');
       var pairIsEnJa = (state.youLang==='en' && state.partnerLang==='ja') || (state.youLang==='ja' && state.partnerLang==='en');
+      // The phrase text in the CURRENT speaker's actual language — for a
+      // Tagalog↔Bisaya pair that is the Tagalog/Bisaya wording, never the
+      // English text fed to the translator under the wrong language.
+      var srcCode = speakerLangCode(state.speaker);
+      var text = p[srcCode] || p.en;
       if(!pairIsEnJa){
-        // Built-in phrases exist in English (and Japanese) only: speak from
-        // whichever side matches a known phrase language and run the normal
-        // translate flow, so the phrase comes out in the OTHER side's
-        // selected language — whatever pair is chosen.
-        var side = null, text = null;
-        if(state.youLang==='en'){ side='en'; text=p.en; } else if(state.partnerLang==='en'){ side='ja'; text=p.en; }
-        else if(state.youLang==='ja'){ side='en'; text=p.ja; } else if(state.partnerLang==='ja'){ side='ja'; text=p.ja; }
-        else { side='en'; text=p.en; }
-        setLastUsed(side); setSpeaker(side); inputBox.value = text; translateBtn.disabled=false; updatePreview();
+        // Other pairs: run the normal translate flow right away, from the
+        // current speaker's language into the other side's language.
+        setLastUsed(state.speaker); inputBox.value = text; translateBtn.disabled=false; updatePreview();
         scrollFeedToBottom(true);
-        toast('Translating into ' + langInfo(otherLangCode(side)).name + '…');
+        toast('Translating into ' + langInfo(otherLangCode(state.speaker)).name + '…');
         onTranslate();
         return;
       }
       // Original English ↔ Japanese pair: the known text for the CURRENT
       // side's language is loaded, ready for "I'm Done".
-      inputBox.value = speakerLangCode(state.speaker)==='en' ? p.en : p.ja; translateBtn.disabled=false; updatePreview(); scrollFeedToBottom(true); inputBox.focus(); toast('Loaded — tap “I’m Done — Translate” when ready');
+      inputBox.value = text; translateBtn.disabled=false; updatePreview(); scrollFeedToBottom(true); inputBox.focus(); toast('Loaded — tap “I’m Done — Translate” when ready');
     });
     phWrap.appendChild(b);
     phraseBtns.push({ btn:b, sub:sm, phrase:p });
@@ -1788,8 +1926,9 @@
   function renderPhrases(){
     phraseBtns.forEach(function(item){
       var pairIsEnJa = (state.youLang==='en' && state.partnerLang==='ja') || (state.youLang==='ja' && state.partnerLang==='en');
-      if(!pairIsEnJa){ item.sub.textContent = '→ ' + langInfo(otherLangCode(state.speaker)).name + ' (translated when tapped)'; return; }
-      item.sub.textContent = speakerLangCode(state.speaker)==='en' ? item.phrase.ja : item.phrase.en;
+      var otherCode = otherLangCode(state.speaker);
+      if(!pairIsEnJa){ item.sub.textContent = '→ ' + langInfo(otherCode).name + ': ' + (item.phrase[otherCode] || ''); return; }
+      item.sub.textContent = item.phrase[otherCode] || item.phrase.en;
     });
   }
   renderPhrases();
@@ -1805,6 +1944,7 @@
   $('voiceEnFemale').classList.toggle('active', state.voiceEn==='female');
   $('voiceJaMale').classList.toggle('active', state.voiceJa==='male');
   $('voiceJaFemale').classList.toggle('active', state.voiceJa==='female');
+  updateVoiceNote();
   $('toneCasual').classList.toggle('active', state.tone==='casual');
   $('tonePolite').classList.toggle('active', state.tone==='polite');
   $('toneFormal').classList.toggle('active', state.tone==='formal');
