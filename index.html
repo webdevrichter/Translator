@@ -253,8 +253,16 @@
       <div class="menu-title" id="langMenuTitle">Language</div>
       <button role="menuitem" data-lang="en">🇺🇸 English<span class="check"></span></button>
       <button role="menuitem" data-lang="ja">🇯🇵 Japanese<span class="check"></span></button>
+      <button role="menuitem" data-lang="zh-CN">🇨🇳 Chinese (Simplified)<span class="check"></span></button>
+      <button role="menuitem" data-lang="zh-TW">🇹🇼 Chinese (Traditional)<span class="check"></span></button>
+      <button role="menuitem" data-lang="vi">🇻🇳 Vietnamese<span class="check"></span></button>
+      <button role="menuitem" data-lang="ko">🇰🇷 Korean<span class="check"></span></button>
       <button role="menuitem" data-lang="tl">🇵🇭 Tagalog<span class="check"></span></button>
-      <button role="menuitem" data-lang="ceb">🇵🇭 Bisaya (Cebuano)<span class="check"></span></button>
+      <button role="menuitem" data-lang="ne">🇳🇵 Nepali<span class="check"></span></button>
+      <button role="menuitem" data-lang="id">🇮🇩 Indonesian<span class="check"></span></button>
+      <button role="menuitem" data-lang="pt">🇧🇷 Portuguese<span class="check"></span></button>
+      <button role="menuitem" data-lang="my">🇲🇲 Burmese<span class="check"></span></button>
+      <button role="menuitem" data-lang="si">🇱🇰 Sinhala<span class="check"></span></button>
     </div>
   </div>
   <p class="dir-hint" id="dirHint">Tap <b>English</b> to talk — tap it again to stop &amp; translate into Japanese. Tap <b>Japanese</b> the same way — it translates into English.</p>
@@ -304,7 +312,7 @@
     <div style="font-size:28px;line-height:1">✨</div>
     <div style="flex:1;min-width:0">
       <h2>Smart Clean is ON — we translate the meaning, not the rambling</h2>
-      <p><b>Cleanup follows the LANGUAGE, whichever side speaks it — English: full clean. Japanese, Tagalog, Bisaya: light clean only — softeners and indirect phrasing are kept.</b> For English, the app removes “uh, um, like, you know…”, repeated phrases &amp; false starts, and condenses rambling to what you meant. For Japanese, it removes only pure fillers (えっと、あのー、そのー…), immediate repeats and false starts — ちょっと, たぶん, 〜と思います and trailing 〜んですけど… are kept, so the speaker’s meaning and manner survive into the other language. Tagalog and Bisaya get the same light touch — meaning words like <i>po</i>, <i>kasi</i>, <i>naman</i> (and Bisaya <i>ra</i>, <i>lang</i>, <i>gud</i>) are never removed.</p>
+      <p><b>Cleanup follows the LANGUAGE, whichever side speaks it — English: full clean. Japanese and Tagalog: light clean only. Other languages: no wording removed — softeners and indirect phrasing are kept.</b> For English, the app removes “uh, um, like, you know…”, repeated phrases &amp; false starts, and condenses rambling to what you meant. For Japanese, it removes only pure fillers (えっと、あのー、そのー…), immediate repeats and false starts — ちょっと, たぶん, 〜と思います and trailing 〜んですけど… are kept, so the speaker’s meaning and manner survive into the other language. Tagalog gets the same light touch — meaning words like <i>po</i>, <i>kasi</i>, <i>naman</i> are never removed.</p>
     </div>
     <div class="switch" role="group" aria-label="Smart Clean toggle">
       <button id="cleanOn" class="active">Clean ON</button>
@@ -349,21 +357,37 @@
   <select class="partner-select" id="youLangSelect" aria-label="Your language — the language you speak">
     <option value="en">🇺🇸 English</option>
     <option value="ja">🇯🇵 Japanese</option>
+    <option value="zh-CN">🇨🇳 Chinese (Simplified)</option>
+    <option value="zh-TW">🇹🇼 Chinese (Traditional)</option>
+    <option value="vi">🇻🇳 Vietnamese</option>
+    <option value="ko">🇰🇷 Korean</option>
     <option value="tl">🇵🇭 Tagalog</option>
-    <option value="ceb">🇵🇭 Bisaya (Cebuano)</option>
+    <option value="ne">🇳🇵 Nepali</option>
+    <option value="id">🇮🇩 Indonesian</option>
+    <option value="pt">🇧🇷 Portuguese</option>
+    <option value="my">🇲🇲 Burmese</option>
+    <option value="si">🇱🇰 Sinhala</option>
   </select>
   <p class="label" style="text-transform:none;letter-spacing:0;font-size:13px">Partner speaks</p>
   <select class="partner-select" id="partnerLangSelect" aria-label="Partner language — the language your partner speaks">
     <option value="en">🇺🇸 English</option>
     <option value="ja">🇯🇵 Japanese</option>
+    <option value="zh-CN">🇨🇳 Chinese (Simplified)</option>
+    <option value="zh-TW">🇹🇼 Chinese (Traditional)</option>
+    <option value="vi">🇻🇳 Vietnamese</option>
+    <option value="ko">🇰🇷 Korean</option>
     <option value="tl">🇵🇭 Tagalog</option>
-    <option value="ceb">🇵🇭 Bisaya (Cebuano)</option>
+    <option value="ne">🇳🇵 Nepali</option>
+    <option value="id">🇮🇩 Indonesian</option>
+    <option value="pt">🇧🇷 Portuguese</option>
+    <option value="my">🇲🇲 Burmese</option>
+    <option value="si">🇱🇰 Sinhala</option>
   </select>
   <p class="tone-off-note" id="langDiffNote">The two sides must be <b>different languages</b> — the other side was swapped so the conversation still works.</p>
-  <p class="partner-note" id="partnerLangNote">Both people get a language: <b>“You speak”</b> is the person talking first (left button), <b>“Partner speaks”</b> is the other person (right button). Each button records in its own language and translates into the other side’s language. The main screen stays simple — just the two chosen languages. <b>Tagalog:</b> translation, voice recognition, and spoken voice work on most phones. <b>Bisaya (Cebuano):</b> translation works, but many phones have <b>no Bisaya voice</b> for speaking aloud and Bisaya voice recognition is weak — typing always works. If no matching voice exists, the app uses your phone’s default voice instead of failing. Japanese, Tagalog and Bisaya get <b>light clean only</b> — fillers and repeats are removed, but meaning words like <i>po</i>, <i>kasi</i>, <i>naman</i> are never removed.</p>
+  <p class="partner-note" id="partnerLangNote">Both people get a language: <b>“You speak”</b> is the person talking first (left button), <b>“Partner speaks”</b> is the other person (right button). Each button records in its own language and translates into the other side’s language. The main screen stays simple — just the two chosen languages. <b>12 languages</b> — same as Japan Life Guides. Text translation works for all. Voice recognition and spoken voice depend on your phone/browser: English, Japanese, Chinese, Vietnamese, Korean, Tagalog, Indonesian and Portuguese usually work; Nepali, Burmese and Sinhala voice may be unavailable on some phones — typing always works, and the app tells you instead of failing silently.</p>
 
   <p class="label">Built-in glossary — Japan paperwork terms, protected in every language</p>
-  <p class="partner-note">City hall and paperwork words are <b>protected in every language</b>. Say or type the romaji — <b>juminhyo, koyo hoken, zairyu card, shiyakusho</b> — inside English, Tagalog or Bisaya, and Smart Clean will never change or drop it, spelling variants and common mis-hearings (<i>jiminhyo, koyuhaken, koyohoken, koyo hokken</i>) are recognised too, and the Japanese translation always uses the exact official term (<b>住民票・雇用保険・在留カード・市役所</b>). Between English, Tagalog and Bisaya the romaji stays as-is — that is the word people in Japan actually use. When Japanese is translated out, you get the romaji plus a short meaning, like <i>juminhyo (residence certificate)</i>. Covered terms: juminhyo, koyo hoken, kenko hoken, kokumin kenko hoken, shakai hoken, kenko hokensho, nenkin, kokumin nenkin, kosei nenkin, shiyakusho, kuyakusho, yakusho, zairyu card, my number, gensen choshuhyo, kakutei shinkoku, nenmatsu chosei, juminzei, shotokuzei, inkan / hanko, tsucho, unten menkyosho, nyukan, hoken, kyuyo meisai.</p>
+  <p class="partner-note">City hall and paperwork words are <b>protected in every language</b>. Say or type the romaji — <b>juminhyo, koyo hoken, zairyu card, shiyakusho</b> — inside another language, and Smart Clean will never change or drop it, spelling variants and common mis-hearings (<i>jiminhyo, koyuhaken, koyohoken, koyo hokken</i>) are recognised too, and the Japanese translation always uses the exact official term (<b>住民票・雇用保険・在留カード・市役所</b>). Between non-Japanese languages the romaji stays as-is — that is the word people in Japan actually use. When Japanese is translated out, you get the romaji plus a short meaning, like <i>juminhyo (residence certificate)</i>. Covered terms: juminhyo, koyo hoken, kenko hoken, kokumin kenko hoken, shakai hoken, kenko hokensho, nenkin, kokumin nenkin, kosei nenkin, shiyakusho, kuyakusho, yakusho, zairyu card, my number, gensen choshuhyo, kakutei shinkoku, nenmatsu chosei, juminzei, shotokuzei, inkan / hanko, tsucho, unten menkyosho, nyukan, hoken, kyuyo meisai.</p>
 
   <p class="label">Voices — how each person sounds when a translation is spoken aloud</p>
   <div class="voice-rows">
@@ -447,10 +471,18 @@
   var LANG_INFO = {
     en:  { name:'English', flag:'🇺🇸', bcp:'en-US', native:'Tap to talk', sample:'Hello, this is the voice I will use.', placeholder:'Type here, or tap 🎤 and talk in English… Take your time. Nothing translates until you tap “I’m Done — Translate”.', cleanPh:'Type here…' },
     ja:  { name:'Japanese', flag:'🇯🇵', bcp:'ja-JP', native:'タップして話す', sample:'こんにちは、この声で話します。', placeholder:'ここに入力するか、🎤をタップして日本語で話してください。終わるまで翻訳しません。「完了 — 翻訳」を押してください。', cleanPh:'ここに入力…' },
-    tl:  { name:'Tagalog', flag:'🇵🇭', bcp:'tl-PH', native:'I-tap para magsalita', sample:'Kumusta, ito ang boses ko.', placeholder:'Mag-type dito, o i-tap ang 🎤 at magsalita sa Tagalog… Walang ma-translate hangga’t hindi mo i-tap ang “I’m Done — Translate”.', cleanPh:'Mag-type dito…' },
-    ceb: { name:'Bisaya', flag:'🇵🇭', bcp:'ceb-PH', native:'I-tap para mosulti', sample:'Kumusta, mao ni akong tingog.', placeholder:'Pag-type dinhi, o i-tap ang 🎤 ug pagsulti sa Bisaya… Walay ma-translate hangtod i-tap nimo ang “I’m Done — Translate”.', cleanPh:'Pag-type dinhi…' }
+    tl:  { name:'Tagalog', flag:'🇵🇭', bcp:'fil-PH', native:'I-tap para magsalita', sample:'Kumusta, ito ang boses ko.', placeholder:'Mag-type dito, o i-tap ang 🎤 at magsalita sa Tagalog… Walang ma-translate hangga’t hindi mo i-tap ang “I’m Done — Translate”.', cleanPh:'Mag-type dito…' },
+    'zh-CN': { name:'Chinese (Simplified)', flag:'🇨🇳', bcp:'zh-CN', native:'点按说话', sample:'你好，这是我的声音。', placeholder:'Type here, or tap 🎤 and talk…', cleanPh:'Type here…' },
+    'zh-TW': { name:'Chinese (Traditional)', flag:'🇹🇼', bcp:'zh-TW', native:'點按說話', sample:'你好，這是我的聲音。', placeholder:'Type here, or tap 🎤 and talk…', cleanPh:'Type here…' },
+    vi:  { name:'Vietnamese', flag:'🇻🇳', bcp:'vi-VN', native:'Chạm để nói', sample:'Xin chào, đây là giọng của tôi.', placeholder:'Type here, or tap 🎤 and talk…', cleanPh:'Type here…' },
+    ko:  { name:'Korean', flag:'🇰🇷', bcp:'ko-KR', native:'눌러서 말하기', sample:'안녕하세요, 제 목소리입니다.', placeholder:'Type here, or tap 🎤 and talk…', cleanPh:'Type here…' },
+    ne:  { name:'Nepali', flag:'🇳🇵', bcp:'ne-NP', native:'बोल्न ट्याप गर्नुहोस्', sample:'नमस्ते, यो मेरो आवाज हो।', placeholder:'Type here, or tap 🎤 and talk…', cleanPh:'Type here…' },
+    id:  { name:'Indonesian', flag:'🇮🇩', bcp:'id-ID', native:'Ketuk untuk bicara', sample:'Halo, ini suara saya.', placeholder:'Type here, or tap 🎤 and talk…', cleanPh:'Type here…' },
+    pt:  { name:'Portuguese', flag:'🇧🇷', bcp:'pt-BR', native:'Toque para falar', sample:'Olá, esta é a minha voz.', placeholder:'Type here, or tap 🎤 and talk…', cleanPh:'Type here…' },
+    my:  { name:'Burmese', flag:'🇲🇲', bcp:'my-MM', native:'ပြောရန် နှိပ်ပါ', sample:'မင်္ဂလာပါ၊ ဒါက ကျွန်တော့်အသံပါ။', placeholder:'Type here, or tap 🎤 and talk…', cleanPh:'Type here…' },
+    si:  { name:'Sinhala', flag:'🇱🇰', bcp:'si-LK', native:'කතා කිරීමට තට්ටු කරන්න', sample:'ආයුබෝවන්, මෙය මගේ හඬයි.', placeholder:'Type here, or tap 🎤 and talk…', cleanPh:'Type here…' }
   };
-  var LANG_CODES = ['en','ja','tl','ceb'];
+  var LANG_CODES = ['en','ja','zh-CN','zh-TW','vi','ko','tl','ne','id','pt','my','si'];
   function langInfo(code){ return LANG_INFO[code] || LANG_INFO.en; }
   function youInfo(){ return langInfo(state.youLang); }
   function partnerInfo(){ return langInfo(state.partnerLang); }
@@ -692,13 +724,12 @@
     return { text: result || original.trim(), removed: removed, before: original.trim().length, after: (result||'').length };
   }
 
-  // ---------- TAGALOG / BISAYA (CEBUANO): LIGHT CLEAN ONLY ----------
+  // ---------- TAGALOG: LIGHT CLEAN ONLY ----------
   // Same philosophy as Japanese: NEVER summarize or compress, and never
   // remove meaning carriers. Tagalog: kasi (because), daw/raw (reportedly),
   // naman, po (politeness — must survive into English nuance) are NEVER
   // touched. "ano" is removed ONLY in clearly-filler positions (set off by
   // commas, or sentence-start "ano," / trailing ", ano") because bare "ano"
-  // can mean "what". Cebuano: "kuan" (placeholder word) is filler in the
   // same set-off positions; particles ra, lang, gud/gyud, bitaw carry
   // meaning or tone and are NEVER removed.
   // Light clean removes ONLY: hesitation sounds (eh, uh, um, ah), set-off
@@ -739,11 +770,10 @@
     return { text: result || original.trim(), removed: removed, before: original.trim().length, after: (result||'').length };
   }
   function cleanTagalog(raw){ return cleanFilipino(raw, 'ano'); }
-  function cleanCebuano(raw){ return cleanFilipino(raw, 'kuan'); }
 
   // ---------- BUILT-IN GLOSSARY — JAPAN PAPERWORK / CITY HALL TERMS ----------
   // Filipinos and other residents in Japan say these Japanese terms in
-  // ROMAJI inside English, Tagalog and Bisaya sentences ("I need a juminhyo",
+  // ROMAJI inside other languages sentences ("I need a juminhyo",
   // "kuhaon nako ang koyohoken"). Without protection, cleanup treats them as
   // unknown words and the translation service renders them literally or in
   // katakana instead of the one official term. So every glossary term is
@@ -754,40 +784,40 @@
   //   • out of Japanese -> romaji + a short gloss in the reader's language
   //     ("juminhyo (residence certificate)" / "(sertipiko ng tirahan)" /
   //     "(sertipiko sa pinuy-anan)")
-  //   • between English / Tagalog / Bisaya -> the romaji stays as-is: that
+  //   • between non-Japanese languages -> the romaji stays as-is: that
   //     is the word people in Japan actually use.
-  // Each entry: r = canonical romaji, ja = official Japanese, en/tl/ceb =
+  // Each entry: r = canonical romaji, ja = official Japanese, en/tl =
   // short glosses, v = spelling variants (ou/o, uu/u, spacing — the matched
   // spelling is kept when rendering back into a romaji language),
   // x = conservative mis-hearing rescues (rendered back in the corrected
   // canonical spelling). Matching is longest-first, so 国民健康保険 wins
   // over 健康保険, and "kokumin kenko hoken" wins over "hoken".
   var GLOSSARY = [
-    { r:'juminhyo', ja:'住民票', en:'residence certificate', tl:'sertipiko ng tirahan', ceb:'sertipiko sa pinuy-anan', v:['juminhyo','juminhyou','juuminhyo','jumin hyo','jumin-hyo'], x:['jiminhyo','juminhio','jumin yo'] },
-    { r:'koyo hoken', ja:'雇用保険', en:'employment insurance', tl:'insurance sa trabaho', ceb:'insurance sa trabaho', v:['koyo hoken','koyou hoken','koyohoken','koyo-hoken','koyuhaken','koyohoken'], x:['koyo hokken','koyo haken','koyu haken'] },
-    { r:'kenko hoken', ja:'健康保険', en:'health insurance', tl:'insurance sa kalusugan', ceb:'insurance sa panglawas', v:['kenko hoken','kenkou hoken','kenkohoken','kenko-hoken'], x:['kenko hokken'] },
-    { r:'kokumin kenko hoken', ja:'国民健康保険', en:'national health insurance', tl:'pambansang insurance sa kalusugan', ceb:'nasudnong insurance sa panglawas', v:['kokumin kenko hoken','kokumin kenkou hoken','kokuminkenkohoken'], x:['kokumin kenko hokken'] },
-    { r:'shakai hoken', ja:'社会保険', en:'social insurance', tl:'segurong panlipunan', ceb:'insurance sa katilingban', v:['shakai hoken','shakaihoken','shakai-hoken'], x:['shakai hokken'] },
-    { r:'kenko hokensho', ja:'健康保険証', en:'health insurance card', tl:'kard ng insurance sa kalusugan', ceb:'kard sa insurance sa panglawas', v:['kenko hokensho','kenkou hokenshou','kenko hokenshou','kenkohokensho','kenko hoken sho'], x:['kenko hokensyo'] },
-    { r:'nenkin', ja:'年金', en:'pension', tl:'pensyon', ceb:'pensyon', v:['nenkin'], x:['nen kin'] },
-    { r:'kokumin nenkin', ja:'国民年金', en:'national pension', tl:'pambansang pensyon', ceb:'nasudnong pensyon', v:['kokumin nenkin','kokuminenkin'], x:[] },
-    { r:'kosei nenkin', ja:'厚生年金', en:"employees' pension", tl:'pensyon ng empleyado', ceb:'pensyon sa empleyado', v:['kosei nenkin','kousei nenkin','koseinenkin'], x:[] },
-    { r:'shiyakusho', ja:'市役所', en:'city hall', tl:'munisipyo', ceb:'munisipyo', v:['shiyakusho','shiyakusyo'], x:['siyakusho'] },
-    { r:'kuyakusho', ja:'区役所', en:'ward office', tl:'opisina ng ward', ceb:'opisina sa ward', v:['kuyakusho','kuyakusyo'], x:[] },
-    { r:'yakusho', ja:'役所', en:'government office', tl:'opisina ng gobyerno', ceb:'opisina sa gobyerno', v:['yakusho','yakusyo'], x:[] },
-    { r:'zairyu card', ja:'在留カード', en:'residence card', tl:'kard ng paninirahan', ceb:'kard sa pagpuyo', v:['zairyu card','zairyuu card','zairyu kaado','zairyu kado','zairyucard'], x:['zairyu kad'] },
-    { r:'my number', ja:'マイナンバー', en:'personal ID number', tl:'personal na ID number', ceb:'personal nga ID number', v:['my number','mai namba','mainanba','mai nanba'], x:['my namba','mai number'] },
-    { r:'gensen choshuhyo', ja:'源泉徴収票', en:'withholding tax slip', tl:'slip ng withholding tax', ceb:'slip sa withholding tax', v:['gensen choshuhyo','gensen choushuuhyou','gensen choshuuhyo','gensen choshu hyo','gensenchoshuhyo'], x:['gensen chosuhyo'] },
-    { r:'kakutei shinkoku', ja:'確定申告', en:'final tax return', tl:'pinal na tax return', ceb:'katapusang tax return', v:['kakutei shinkoku','kakuteishinkoku'], x:['kakutei sinkoku'] },
-    { r:'nenmatsu chosei', ja:'年末調整', en:'year-end tax adjustment', tl:'year-end adjustment ng buwis', ceb:'year-end adjustment sa buhis', v:['nenmatsu chosei','nenmatsu chousei','nenmatsuchosei'], x:[] },
-    { r:'juminzei', ja:'住民税', en:'residence tax', tl:'buwis ng residente', ceb:'buhis sa residente', v:['juminzei','jumin zei'], x:['jumin zay','juminzay'] },
-    { r:'shotokuzei', ja:'所得税', en:'income tax', tl:'buwis sa kita', ceb:'buhis sa kita', v:['shotokuzei','shotoku zei','shoutokuzei'], x:['shotoku zay'] },
-    { r:'inkan', ja:'印鑑', en:'personal seal', tl:'personal na selyo', ceb:'personal nga selyo', v:['inkan','hanko'], x:['hangko'] },
-    { r:'tsucho', ja:'通帳', en:'bankbook', tl:'libreta ng bangko', ceb:'libreta sa bangko', v:['tsucho','tsuchou','tsuuchou','tsuucho'], x:['tsutcho'] },
-    { r:'unten menkyosho', ja:'運転免許証', en:"driver's license", tl:'lisensya sa pagmamaneho', ceb:'lisensya sa pagmaneho', v:['unten menkyosho','unten menkyosyou','unten menkyo','menkyosho','menkyosyou','menkyo'], x:['menkyosyo','unten menkyosyo'] },
-    { r:'nyukan', ja:'入管', en:'immigration office', tl:'opisina ng immigration', ceb:'opisina sa immigration', v:['nyukan','nyuukan'], x:[] },
-    { r:'hoken', ja:'保険', en:'insurance', tl:'insurance', ceb:'insurance', v:['hoken'], x:['hokken'] },
-    { r:'kyuyo meisai', ja:'給与明細', en:'payslip', tl:'detalye ng sahod', ceb:'detalye sa sweldo', v:['kyuyo meisai','kyuuyo meisai','kyuyomeisai'], x:['kyuyo mesai'] }
+    { r:'juminhyo', ja:'住民票', en:'residence certificate', tl:'sertipiko ng tirahan', v:['juminhyo','juminhyou','juuminhyo','jumin hyo','jumin-hyo'], x:['jiminhyo','juminhio','jumin yo'] },
+    { r:'koyo hoken', ja:'雇用保険', en:'employment insurance', tl:'insurance sa trabaho', v:['koyo hoken','koyou hoken','koyohoken','koyo-hoken','koyuhaken','koyohoken'], x:['koyo hokken','koyo haken','koyu haken'] },
+    { r:'kenko hoken', ja:'健康保険', en:'health insurance', tl:'insurance sa kalusugan', v:['kenko hoken','kenkou hoken','kenkohoken','kenko-hoken'], x:['kenko hokken'] },
+    { r:'kokumin kenko hoken', ja:'国民健康保険', en:'national health insurance', tl:'pambansang insurance sa kalusugan', v:['kokumin kenko hoken','kokumin kenkou hoken','kokuminkenkohoken'], x:['kokumin kenko hokken'] },
+    { r:'shakai hoken', ja:'社会保険', en:'social insurance', tl:'segurong panlipunan', v:['shakai hoken','shakaihoken','shakai-hoken'], x:['shakai hokken'] },
+    { r:'kenko hokensho', ja:'健康保険証', en:'health insurance card', tl:'kard ng insurance sa kalusugan', v:['kenko hokensho','kenkou hokenshou','kenko hokenshou','kenkohokensho','kenko hoken sho'], x:['kenko hokensyo'] },
+    { r:'nenkin', ja:'年金', en:'pension', tl:'pensyon', v:['nenkin'], x:['nen kin'] },
+    { r:'kokumin nenkin', ja:'国民年金', en:'national pension', tl:'pambansang pensyon', v:['kokumin nenkin','kokuminenkin'], x:[] },
+    { r:'kosei nenkin', ja:'厚生年金', en:"employees' pension", tl:'pensyon ng empleyado', v:['kosei nenkin','kousei nenkin','koseinenkin'], x:[] },
+    { r:'shiyakusho', ja:'市役所', en:'city hall', tl:'munisipyo', v:['shiyakusho','shiyakusyo'], x:['siyakusho'] },
+    { r:'kuyakusho', ja:'区役所', en:'ward office', tl:'opisina ng ward', v:['kuyakusho','kuyakusyo'], x:[] },
+    { r:'yakusho', ja:'役所', en:'government office', tl:'opisina ng gobyerno', v:['yakusho','yakusyo'], x:[] },
+    { r:'zairyu card', ja:'在留カード', en:'residence card', tl:'kard ng paninirahan', v:['zairyu card','zairyuu card','zairyu kaado','zairyu kado','zairyucard'], x:['zairyu kad'] },
+    { r:'my number', ja:'マイナンバー', en:'personal ID number', tl:'personal na ID number', v:['my number','mai namba','mainanba','mai nanba'], x:['my namba','mai number'] },
+    { r:'gensen choshuhyo', ja:'源泉徴収票', en:'withholding tax slip', tl:'slip ng withholding tax', v:['gensen choshuhyo','gensen choushuuhyou','gensen choshuuhyo','gensen choshu hyo','gensenchoshuhyo'], x:['gensen chosuhyo'] },
+    { r:'kakutei shinkoku', ja:'確定申告', en:'final tax return', tl:'pinal na tax return', v:['kakutei shinkoku','kakuteishinkoku'], x:['kakutei sinkoku'] },
+    { r:'nenmatsu chosei', ja:'年末調整', en:'year-end tax adjustment', tl:'year-end adjustment ng buwis', v:['nenmatsu chosei','nenmatsu chousei','nenmatsuchosei'], x:[] },
+    { r:'juminzei', ja:'住民税', en:'residence tax', tl:'buwis ng residente', v:['juminzei','jumin zei'], x:['jumin zay','juminzay'] },
+    { r:'shotokuzei', ja:'所得税', en:'income tax', tl:'buwis sa kita', v:['shotokuzei','shotoku zei','shoutokuzei'], x:['shotoku zay'] },
+    { r:'inkan', ja:'印鑑', en:'personal seal', tl:'personal na selyo', v:['inkan','hanko'], x:['hangko'] },
+    { r:'tsucho', ja:'通帳', en:'bankbook', tl:'libreta ng bangko', v:['tsucho','tsuchou','tsuuchou','tsuucho'], x:['tsutcho'] },
+    { r:'unten menkyosho', ja:'運転免許証', en:"driver's license", tl:'lisensya sa pagmamaneho', v:['unten menkyosho','unten menkyosyou','unten menkyo','menkyosho','menkyosyou','menkyo'], x:['menkyosyo','unten menkyosyo'] },
+    { r:'nyukan', ja:'入管', en:'immigration office', tl:'opisina ng immigration', v:['nyukan','nyuukan'], x:[] },
+    { r:'hoken', ja:'保険', en:'insurance', tl:'insurance', v:['hoken'], x:['hokken'] },
+    { r:'kyuyo meisai', ja:'給与明細', en:'payslip', tl:'detalye ng sahod', v:['kyuyo meisai','kyuuyo meisai','kyuyomeisai'], x:['kyuyo mesai'] }
   ];
   var GLOSS_FORMS = [];
   GLOSSARY.forEach(function(e, ei){
@@ -822,7 +852,7 @@
       return hit.kind==='rescue' ? e.r : hit.surface;
     }
     if(hit.kind==='ja') return e.r + ' (' + (e[target] || e.en) + ')';
-    // Romaji spoken inside English / Tagalog / Bisaya stays romaji — that is
+    // Romaji spoken inside non-Japanese languages stays romaji — that is
     // the word people in Japan actually use; a rescue shows corrected.
     return hit.kind==='rescue' ? e.r : hit.surface;
   }
@@ -838,8 +868,8 @@
     if(!state.clean) return { text: raw.trim(), removed:0, before: raw.trim().length, after: raw.trim().length, off:true };
     if(lang==='ja') return cleanJapanese(raw);
     if(lang==='tl') return cleanTagalog(raw);
-    if(lang==='ceb') return cleanCebuano(raw);
-    return cleanEnglish(raw);
+    if(lang==='en') return cleanEnglish(raw);
+    var t=raw.replace(/\s+/g,' ').trim(); return { text:t, removed:0, before:raw.trim().length, after:t.length };
   }
 
   // ---------- GRAMMAR FIX — ENGLISH ONLY (LanguageTool) ----------
@@ -1017,8 +1047,7 @@
     ['toneCasual','tonePolite','toneFormal'].forEach(function(id){ var b = $(id); if(b) b.disabled = !anyJa; });
   }
   function langToast(code, who){
-    if(code==='ceb') toast('🇵🇭 ' + who + ': Bisaya (Cebuano) — typing is most reliable');
-    else toast(langInfo(code).flag + ' ' + who + ': ' + langInfo(code).name);
+    toast(langInfo(code).flag + ' ' + who + ': ' + langInfo(code).name);
   }
   function setYouLang(code){
     if(LANG_CODES.indexOf(code)<0) return;
@@ -1513,7 +1542,7 @@
   // Offline fallback for the built-in quick phrases if the network/service
   // fails: the phrase table (defined below, ready before any tap) knows the
   // wording in all four languages, so a quick phrase still works in ANY
-  // pair — including Tagalog↔Bisaya — with no service at all.
+  // pair — including other-language — with no service at all.
   function offlinePhrase(text, from, to){
     if(typeof phrases === 'undefined' || !phrases) return null;
     var norm = function(s){ return String(s||'').trim().toLowerCase().replace(/\s+/g,' '); };
@@ -1598,8 +1627,10 @@
   function voicePool(langCode){
     if(!('speechSynthesis' in window) || !window.speechSynthesis || !window.speechSynthesis.getVoices) return [];
     var voices = window.speechSynthesis.getVoices() || [];
-    var prefix = langCode.slice(0,2).toLowerCase();
-    return voices.filter(function(x){ return x.lang && x.lang.toLowerCase().replace('_','-').indexOf(prefix)===0; });
+    var primary = langCode.split('-')[0].toLowerCase();
+    var pool = voices.filter(function(x){ return x.lang && x.lang.toLowerCase().replace('_','-').split('-')[0]===primary; });
+    if(!pool.length && primary==='tl') pool = voices.filter(function(x){ return x.lang && x.lang.toLowerCase().replace('_','-').split('-')[0]==='fil'; });
+    return pool;
   }
   // The gender-matched natural pool: correct language + known gender ==
   // requested gender + natural + not robotic. This is pickVoice's first
@@ -1664,8 +1695,7 @@
       var gender = speaker==='ja' ? state.voiceJa : state.voiceEn;
       var langCode = bcpFor(lang);
       var v = pickVoice(langCode, gender, speaker);
-      // If v is null the phone has no voice for this language at all: the
-      // utterance still speaks with the device default (silent fallback).
+      if(!v) toast('🔊 No ' + langInfo(lang).name + ' voice on this phone — using default voice. Text translation still works.');
       var chunks = splitChunks(text, 160);
       chunks.forEach(function(c){
         if(!c.trim()) return;
@@ -1749,7 +1779,7 @@
 
     if(wasCleaned){
       // Badge follows the SOURCE LANGUAGE, not the side: English = full
-      // clean; Japanese / Tagalog / Bisaya = light clean only.
+      // clean; non-English = light clean only.
       var fullClean = srcLang==='en';
       var badge = document.createElement('span'); badge.className='badge'; badge.textContent = fullClean ? '✨ Smart Cleaned — meaning only' : '✨ Light cleaned — softeners & nuance kept'; div.appendChild(badge);
       var cl = document.createElement('div'); cl.className='cleaned';
@@ -1820,7 +1850,7 @@
       // Restore the glossary terms into the finished translation: official
       // Japanese term when translating INTO Japanese; romaji + short gloss
       // when a Japanese official term is translated OUT; romaji as-is
-      // between English / Tagalog / Bisaya.
+      // between non-Japanese languages.
       var finalText = glossaryRestore(translation.trim(), to, prot.hits);
       if(to==='ja') finalText = applyToneJa(finalText, state.tone); // politeness applies whenever the OUTPUT is Japanese, either direction
       addMessage(speaker, raw, cleaned, finalText, wasCleanedOrFixed, to==='ja' ? state.tone : null, { glossaryHits: prot.hits.length, grammarFixed: grammarCorrections>0, grammarCount: grammarCorrections });
@@ -1879,7 +1909,7 @@
       // tap (or when the user taps "I'm Done").
       clearTimeout(previewTimer); previewTimer=setTimeout(updatePreview, 400);
     };
-    rec.onerror = function(ev){ if(mySession !== recogSession) return; if(ev.error!=='aborted') toast('Mic: ' + ev.error + ' — you can keep typing'); stopListening(); };
+    rec.onerror = function(ev){ if(mySession !== recogSession) return; if(ev.error==='language-not-supported') toast('🎤 Voice recognition not available for ' + langInfo(srcCode).name + ' on this phone — typing works'); else if(ev.error!=='aborted') toast('Mic: ' + ev.error + ' — you can keep typing'); stopListening(); };
     rec.onend = function(){ if(mySession !== recogSession || !listening) return; try{ rec.start(); }catch(e){ stopListening(); } };
     try{ rec.start(); listening=true; pillRecording=lang; micBtn.classList.add('recording'); micBtn.textContent='⏹️'; statusEl.classList.add('listening'); var recName = langInfo(srcCode).name; statusText.textContent = srcCode==='ja' ? 'Listening… 話してください — tap Japanese again to translate' : 'Listening… keep talking — tap ' + recName + ' again to translate'; if(typeof updateLangPills === 'function') updateLangPills(); toast('🎤 Listening in ' + recName + ' — tap ' + recName + ' again to translate'); }catch(e){ pillRecording=null; if(typeof updateLangPills === 'function') updateLangPills(); toast('Could not start mic'); }
   }
@@ -1888,18 +1918,18 @@
   micBtn.addEventListener('click', function(){ setLastUsed(state.speaker); if(listening){ stopListening(); } else { startListening(state.speaker); } });
 
   // ---------- QUICK PHRASES ----------
-  // Built-in phrases exist in ALL FOUR languages (QA fix: a Tagalog↔Bisaya
+  // Built-in phrases exist in ALL FOUR languages (QA fix: a other-language
   // pair used to load the ENGLISH text and translate it as if it were
-  // Tagalog/Bisaya). The phrase always starts in the current speaker's
+  // other-language). The phrase always starts in the current speaker's
   // actual language, so cleanup, grammar and translation all see the
   // language the words really are.
   var phrases = [
-    {en:'Nice to meet you.', ja:'はじめまして。よろしくお願いします。', tl:'Ikinagagalak ko po kayong makilala.', ceb:'Nalipay ko nga nakaila kanimo.', show:'Nice to meet you'},
-    {en:'Thank you very much.', ja:'ありがとうございます。', tl:'Maraming salamat po.', ceb:'Daghang salamat.', show:'Thank you very much'},
-    {en:'Excuse me, where is the bathroom?', ja:'すみません、トイレはどこですか？', tl:'Paumanhin po, nasaan po ang banyo?', ceb:'Pasayloa ko, asa ang kasilyas?', show:'Where is the bathroom?'},
-    {en:'How much is this?', ja:'これはいくらですか？', tl:'Magkano po ito?', ceb:'Tagpila ni?', show:'How much is this?'},
-    {en:'Please speak slowly.', ja:'ゆっくり話してください。', tl:'Magsalita po kayo nang dahan-dahan, pakiusap.', ceb:'Palihug sulti og hinay-hinay.', show:'Please speak slowly'},
-    {en:'I want to go to the station, please.', ja:'駅に行きたいです。', tl:'Gusto ko pong pumunta sa istasyon.', ceb:'Gusto ko moadto sa estasyon, palihug.', show:'I want to go to the station'}
+    {en:'Nice to meet you.', ja:'はじめまして。よろしくお願いします。', tl:'Ikinagagalak ko po kayong makilala.', show:'Nice to meet you'},
+    {en:'Thank you very much.', ja:'ありがとうございます。', tl:'Maraming salamat po.', show:'Thank you very much'},
+    {en:'Excuse me, where is the bathroom?', ja:'すみません、トイレはどこですか？', tl:'Paumanhin po, nasaan po ang banyo?', show:'Where is the bathroom?'},
+    {en:'How much is this?', ja:'これはいくらですか？', tl:'Magkano po ito?', show:'How much is this?'},
+    {en:'Please speak slowly.', ja:'ゆっくり話してください。', tl:'Magsalita po kayo nang dahan-dahan, pakiusap.', show:'Please speak slowly'},
+    {en:'I want to go to the station, please.', ja:'駅に行きたいです。', tl:'Gusto ko pong pumunta sa istasyon.', show:'I want to go to the station'}
   ];
   var phWrap = $('phrases');
   var phraseBtns = [];
@@ -1913,7 +1943,7 @@
       $('settingsPanel').hidden = true; $('settingsBtn').textContent = '⚙ Settings'; $('settingsBtn').setAttribute('aria-expanded','false');
       var pairIsEnJa = (state.youLang==='en' && state.partnerLang==='ja') || (state.youLang==='ja' && state.partnerLang==='en');
       // The phrase text in the CURRENT speaker's actual language — for a
-      // Tagalog↔Bisaya pair that is the Tagalog/Bisaya wording, never the
+      // other-language pair that is the other-language wording, never the
       // English text fed to the translator under the wrong language.
       var srcCode = speakerLangCode(state.speaker);
       var text = p[srcCode] || p.en;
