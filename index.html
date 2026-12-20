@@ -143,6 +143,13 @@
   .credit a:active,.credit a:hover{text-decoration:underline}
   .credit-sub{font-size:12px;margin-top:2px}
   .credit-sub a{font-weight:600}
+  .privacy-details{display:inline-block}
+  .privacy-details summary{display:inline;cursor:pointer;font-weight:700;color:var(--muted);list-style:none}
+  .privacy-details summary::-webkit-details-marker{display:none}
+  .privacy-details summary:hover,.privacy-details summary:focus-visible{text-decoration:underline;outline:none}
+  .privacy-panel{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:200;max-width:640px;margin:0 auto;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;text-align:left;font-size:13px;line-height:1.55;max-height:70dvh;overflow:auto}
+  .privacy-panel strong{display:block;font-size:15px;margin-bottom:6px}
+  .privacy-panel a{color:var(--en);font-weight:600}
   /* More from Peakademy — quiet link list inside Settings */
   .promo-links{display:grid;gap:8px}
   .promo-link{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-decoration:none;color:var(--text);font-weight:700;font-size:14.5px;line-height:1.35;min-height:48px}
@@ -287,7 +294,7 @@
   </div>
   </section>
 
-  <div class="credit">Made by <a href="https://peakademy.com" target="_blank" rel="noopener"><span class="credit-brand">Peakademy</span> · peakademy.com</a><div class="credit-sub">© 2026 Peakademy · <a href="mailto:peakademy.jp@gmail.com">peakademy.jp@gmail.com</a></div><div class="credit-sub" style="max-width:640px;margin:8px auto 0;line-height:1.5">Privacy: This tool is free and needs no account. We do not sell personal information. This site uses Google AdSense and Google Analytics: Google and other third-party vendors use cookies to serve ads based on your prior visits to this and other websites, and to count visitors and page views. You can opt out of personalised advertising in <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google's Ads Settings</a> or at <a href="https://aboutads.info" target="_blank" rel="noopener">aboutads.info</a>. Questions about privacy: <a href="mailto:peakademy.jp@gmail.com">peakademy.jp@gmail.com</a></div></div>
+  <div class="credit">Made by <a href="https://peakademy.com" target="_blank" rel="noopener"><span class="credit-brand">Peakademy</span> · peakademy.com</a><div class="credit-sub">© 2026 Peakademy · <a href="mailto:peakademy.jp@gmail.com">peakademy.jp@gmail.com</a> · <details class="privacy-details"><summary aria-label="Open privacy information">Privacy</summary><div class="privacy-panel" role="note" aria-label="Privacy information"><strong>Privacy</strong>This tool is free and needs no account. We do not sell personal information. This site uses Google AdSense and Google Analytics: Google and other third-party vendors use cookies to serve ads based on your prior visits to this and other websites, and to count visitors and page views. You can opt out of personalised advertising in <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google's Ads Settings</a> or at <a href="https://aboutads.info" target="_blank" rel="noopener">aboutads.info</a>. Questions about privacy: <a href="mailto:peakademy.jp@gmail.com">peakademy.jp@gmail.com</a></div></details></div></div>
 
   <div class="settings-panel" id="settingsPanel" hidden>
     <div class="settings-head"><strong>⚙ Settings</strong><span>Set up once — your choices are saved on this device and restored next time you open the app. One exception: Clean mode is always ON when the app opens — tapping Clean turns it off for this session only, and the next open starts Clean again. Tap ⚙ Settings again to close.</span></div>
