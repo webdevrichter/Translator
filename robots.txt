@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://translator.peakademy.com/sitemap.xml
